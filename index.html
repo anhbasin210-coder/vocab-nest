@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Vocab Nest</title>
+<meta name="claude:search" content="Ứng dụng học từ vựng tiếng Anh bằng lặp lại ngắt quãng (spaced repetition). Có flashcard, trắc nghiệm, gõ từ; bộ mẫu Oxford, Cambridge, idioms, collocations, phrasal verbs; tạo bộ từ riêng và nhập bằng prompt AI hoặc file Excel. Giao diện sáng tối, tối giản, giống Anki hoặc Quizlet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f2f5fa;--sf:#fff;--tx:#14213d;--mu:#6b7690;--ac:#2b4eff;--on:#fff;--ac2:#e4e9ff;--ok:#1b9a6a;--bad:#d4423a;--bd:#dde3ee;--hl:#ffe45c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1420;--sf:#181f30;--tx:#eaeefa;--mu:#8f9ab5;--ac:#8ea2ff;--on:#0f1420;--ac2:#232c4a;--ok:#4cc794;--bad:#f27069;--bd:#2a3350;--hl:#6b5d10}}
+:root[data-theme="dark"]{--bg:#0f1420;--sf:#181f30;--tx:#eaeefa;--mu:#8f9ab5;--ac:#8ea2ff;--on:#0f1420;--ac2:#232c4a;--ok:#4cc794;--bad:#f27069;--bd:#2a3350;--hl:#6b5d10}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif}
+#app{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:34px;font-weight:800;margin:8px 0 4px;letter-spacing:-.03em}
+h2{font-size:24px;font-weight:800;margin:12px 0;letter-spacing:-.02em}
+h3{font-size:15px;font-weight:600;color:var(--mu);margin:26px 0 10px}
+.mu{color:var(--mu)}small{display:block;color:var(--mu);font-size:13px}
+.item,.w,.fc,.stats>div,.opt{background:var(--sf);border:1px solid var(--bd)}
+.item{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;margin-bottom:8px;border-radius:14px;cursor:pointer}
+.pill{background:var(--ac2);color:var(--ac);padding:3px 11px;border-radius:99px;font-size:13px;font-weight:600}
+.btn,.ghost{display:block;width:100%;margin:8px 0;padding:13px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.btn{background:var(--ac);color:var(--on);border:0}
+.ghost{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+.ghost.bad{color:var(--bad);margin-top:24px}
+.back{color:var(--mu);cursor:pointer;display:inline-block;padding:4px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats>div{padding:12px;text-align:center;color:var(--mu);font-size:13px;border-radius:12px}
+.stats b{display:block;font-size:24px;color:var(--tx)}
+.modes{margin:14px 0 0}
+.w{display:flex;justify-content:space-between;padding:10px 14px;margin-bottom:6px;font-size:15px;border-radius:10px}
+.w a{color:var(--mu);cursor:pointer;padding-left:12px}
+input,select,textarea{width:100%;padding:12px 14px;margin:5px 0;border:1px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);font:inherit}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.bar{flex:1;height:6px;background:var(--bd);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.fc{padding:36px 20px;text-align:center;min-height:270px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;border-radius:24px;cursor:pointer}
+.big{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.2;background:linear-gradient(transparent 58%,var(--hl) 58%,var(--hl) 92%,transparent 92%);padding:0 6px}
+.spk{background:none;border:0;font-size:22px;cursor:pointer;color:var(--tx)}
+.ex{color:var(--mu);font-style:italic;font-size:15px}
+.opt{display:block;width:100%;text-align:left;padding:14px 16px;margin:8px 0;font:inherit;color:var(--tx);cursor:pointer;border-radius:12px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--sf))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--sf))}
+.rt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.r{border:0;border-radius:10px;padding:12px 4px;font:inherit;font-weight:600;color:#fff;cursor:pointer}
+.r small{color:rgba(255,255,255,.85);font-size:11px;font-weight:400}
+.r0{background:#d4423a}.r1{background:#d9822b}.r2{background:#1b9a6a}.r3{background:#2b4eff}
+.center{text-align:center;padding-top:60px}
+.g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.okt{color:var(--ok);font-weight:600}.badt{color:var(--bad);font-weight:600}
+.item{border-left:6px solid hsl(var(--h,220) 75% 55%)}
+h1{background:linear-gradient(90deg,#2b4eff,#e23fb0,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+body{background:radial-gradient(700px 380px at 105% -5%,color-mix(in srgb,#e23fb0 16%,transparent),transparent),radial-gradient(700px 380px at -5% 5%,color-mix(in srgb,#2b4eff 16%,transparent),transparent),var(--bg);background-attachment:fixed}
+.fc{background:linear-gradient(160deg,var(--sf),color-mix(in srgb,var(--ac) 12%,var(--sf)))}
+.btn.m1,.btn.m2,.btn.m3,.btn.m4,.btn.m5{color:#fff}
+.btn.m1{background:#6d4aff}.btn.m2{background:#0fa67d}.btn.m3{background:#f2701d}.btn.m4{background:#e23fb0}.btn.m5{background:#0f8fd9}
+.cA{--p:#12a36b}.cB{--p:#e08600}.cC{--p:#b23fe0}
+.pill.cA,.pill.cB,.pill.cC{background:color-mix(in srgb,var(--p) 18%,var(--sf));color:var(--p)}
+.tk{padding:2px 5px;border-radius:6px;cursor:pointer}.tk:hover{background:var(--ac2)}
+.tk.ok{background:color-mix(in srgb,var(--ok) 28%,transparent)}.tk.bad{background:color-mix(in srgb,var(--bad) 28%,transparent)}
+.opt.sel{border-color:var(--ac);background:var(--ac2)}
+.qt{font-size:17px;line-height:1.75;margin:0 0 8px}
+.bl{background:var(--ac2);color:var(--ac);padding:1px 7px;border-radius:6px;font-weight:600;white-space:nowrap}
+.bl.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+u sup{font-size:11px;color:var(--ac);font-weight:700}
+.nt{font-size:14px;line-height:1.55;text-align:left;background:var(--ac2);border-radius:10px;padding:8px 12px;margin:8px 0}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{50%{transform:scale(1.05)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes flip{from{transform:rotateY(80deg);opacity:.3}to{transform:none;opacity:1}}
+#app.enter>*{animation:up .45s cubic-bezier(.2,.8,.2,1) both}
+#app.enter>*:nth-child(2){animation-delay:.05s}#app.enter>*:nth-child(3){animation-delay:.1s}#app.enter>*:nth-child(4){animation-delay:.15s}#app.enter>*:nth-child(5){animation-delay:.2s}#app.enter>*:nth-child(n+6){animation-delay:.25s}
+.btn,.ghost,.opt,.item,.r,.w,.tk{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s,border-color .2s}
+.btn:active,.ghost:active,.opt:active,.item:active,.r:active{transform:scale(.96)}
+@media (hover:hover){.btn:hover,.item:hover,.opt:hover,.r:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(20,33,61,.14)}}
+.opt.ok{animation:pop .45s}.opt.bad{animation:shake .4s}
+.fc.fl{animation:flip .35s ease both}
+.rt .r{animation:up .3s both}.rt .r:nth-child(2){animation-delay:.04s}.rt .r:nth-child(3){animation-delay:.08s}.rt .r:nth-child(4){animation-delay:.12s}
+.nt{animation:up .4s both}
+.bk{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bk .btn{margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.chip{display:inline-block;padding:4px 12px;margin:3px 4px 3px 0;border-radius:99px;background:var(--ac2);color:var(--ac);font-size:14px;cursor:pointer}
+.chip.off{background:transparent;border:1px dashed var(--bd);color:var(--mu);cursor:default}
+.chip.col{background:var(--sf);border:1px solid var(--bd);color:var(--tx);cursor:default}
+.chip i{font-size:11px;opacity:.7}
+html{scroll-behavior:smooth}
+@keyframes upx{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes flipx{from{opacity:0;transform:perspective(900px) rotateY(-65deg) scale(.96)}60%{opacity:1}to{transform:perspective(900px) rotateY(0) scale(1)}}
+@keyframes okx{0%{transform:scale(1)}40%{transform:scale(1.035);box-shadow:0 0 0 7px color-mix(in srgb,var(--ok) 22%,transparent)}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
+@keyframes badx{15%{transform:translateX(-5px)}35%{transform:translateX(4px)}55%{transform:translateX(-3px)}75%{transform:translateX(2px)}}
+@keyframes hlx{0%{opacity:0;transform:translateY(-10px) scale(.97);background:color-mix(in srgb,var(--ac) 28%,var(--sf))}50%{opacity:1;transform:none}100%{background:var(--sf)}}
+#app.enter>*{animation:upx .6s cubic-bezier(.22,1,.36,1) both}
+.btn,.ghost,.opt,.item,.r,.w,.tk,.chip{transition:transform .4s cubic-bezier(.34,1.56,.64,1),box-shadow .35s ease,background .3s ease,border-color .3s ease,opacity .3s}
+.btn:active,.ghost:active,.opt:active,.item:active,.r:active{transition-duration:.08s}
+.fc.fl{animation:flipx .6s cubic-bezier(.22,1,.36,1) both}
+.opt.ok{animation:okx .6s ease-out}.opt.bad{animation:badx .5s ease-out}
+.bar i{transition:width .7s cubic-bezier(.22,1,.36,1)}
+.w.hl{animation:hlx 1.8s cubic-bezier(.22,1,.36,1) both}
+.w.out{opacity:0;transform:translateX(34px) scale(.95)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--ac2);padding:4px;border-radius:14px;margin:16px 0 0}
+.seg button{border:0;background:transparent;padding:11px 6px;border-radius:10px;font:inherit;font-weight:600;color:var(--mu);cursor:pointer;transition:background .3s,color .3s,box-shadow .3s,transform .4s cubic-bezier(.34,1.56,.64,1)}
+.seg button.on{background:var(--sf);color:var(--ac);box-shadow:0 3px 10px rgba(20,33,61,.14)}
+.seg button:active{transform:scale(.96)}
+@keyframes popx{0%{opacity:0;transform:scale(.6) translateY(14px)}70%{transform:scale(1.07)}100%{opacity:1;transform:none}}
+@keyframes sh{to{background-position:-200% 0}}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+@keyframes exl{to{transform:translateX(-70%) rotate(-10deg);opacity:0}}
+@keyframes exr{to{transform:translateX(70%) rotate(10deg);opacity:0}}
+@keyframes drift{to{transform:translate(6%,4%) scale(1.12) rotate(4deg)}}
+@keyframes fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
+@keyframes pulse{50%{transform:scale(1.09)}}
+.btn,.ghost,.opt,.r,.item,.seg button{position:relative;overflow:hidden}
+.rp{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
+.rt .r{animation:popx .5s cubic-bezier(.34,1.56,.64,1) both}
+.fc.exl{animation:exl .28s cubic-bezier(.5,0,.75,0) both}.fc.exr{animation:exr .28s cubic-bezier(.5,0,.75,0) both}
+.bar i{background:linear-gradient(90deg,var(--ac),#e23fb0,#ff8a1f,var(--ac));background-size:200% 100%;animation:sh 2.5s linear infinite}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 20% 25%,color-mix(in srgb,#2b4eff 14%,transparent),transparent 70%),radial-gradient(35% 30% at 80% 70%,color-mix(in srgb,#e23fb0 13%,transparent),transparent 70%);animation:drift 22s ease-in-out infinite alternate}
+.item .pill{animation:pulse 2.2s ease-in-out infinite}
+.cf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.cf i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall 2s ease-in both}
+@media (prefers-reduced-motion:reduce){.cf,.rp{display:none}}
+#app{padding-bottom:120px}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes hop{40%{transform:translateY(-20px) scale(1.14)}}
+@keyframes wob{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(3deg)}}
+#tgv{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:68px;height:68px;cursor:pointer;z-index:40;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+#tgv svg{animation:bob 3.5s ease-in-out infinite}
+#tig .m{display:none}#tig .mi{display:inline}#tig.t-happy .mi,#tig.t-smug .mi{display:none}#tig.t-happy .mh{display:inline}#tig.t-smug .ms{display:inline}
+#tig .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}#tig.t-smug .eyes{animation:none;transform:scaleY(.5)}
+#tig.t-happy #tgv{animation:hop .6s cubic-bezier(.34,1.56,.64,1)}#tig.t-smug #tgv{animation:wob .7s ease}
+#tgb{position:fixed;right:90px;bottom:calc(40px + env(safe-area-inset-bottom,0px));max-width:min(62vw,260px);background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:16px 16px 4px 16px;padding:10px 13px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(20,33,61,.18);opacity:0;transform:translateY(8px) scale(.9);pointer-events:none;transition:opacity .3s,transform .45s cubic-bezier(.34,1.56,.64,1);z-index:41}#tgb.on{opacity:1;transform:none}
+#tgc{position:fixed;left:0;right:0;bottom:0;height:72vh;max-width:560px;margin:0 auto;background:var(--sf);border:1px solid var(--bd);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(20,33,61,.25);display:flex;flex-direction:column;transform:translateY(105%);transition:transform .5s cubic-bezier(.22,1,.36,1),visibility 0s .5s;visibility:hidden;z-index:60;padding-bottom:env(safe-area-inset-bottom,0px)}
+#tgc.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.tgh{display:flex;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--bd)}.tgh a{cursor:pointer;color:var(--mu)}
+#tgm{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cm{max-width:84%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.5;animation:upx .35s both}
+.cm.t{background:var(--ac2);align-self:flex-start;border-bottom-left-radius:4px}.cm.u{background:var(--ac);color:var(--on);align-self:flex-end;border-bottom-right-radius:4px}.cm.typ{opacity:.7;font-style:italic}
+.tgf{display:flex;gap:8px;padding:10px 12px}.tgf input{margin:0}.tgf .btn{width:auto;margin:0;padding:0 18px}
+#tgv,#tgv svg{width:96px;height:112px}
+#tgb{right:118px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+#tig .f{display:none}#tig .e-n,#tig .b-n,#tig .m-n{display:inline}
+#tig.f-h .e-n,#tig.f-h .m-n,#tig.f-w .e-n,#tig.f-w .m-n,#tig.f-s .e-n,#tig.f-s .m-n,#tig.f-s .b-n{display:none}
+#tig.f-h .e-h,#tig.f-h .m-h,#tig.f-w .e-w,#tig.f-w .m-t,#tig.f-s .e-s,#tig.f-s .b-r,#tig.f-s .m-s{display:inline}
+#hd{transform-origin:60px 88px;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}#tig.f-w #hd{transform:rotate(-9deg)}#tig.f-s #hd{transform:rotate(7deg)}
+#al,#ar{transition:transform .45s cubic-bezier(.34,1.56,.64,1)}#al{transform-origin:36px 100px}#ar{transform-origin:84px 100px}
+#tig .hd-o,#tig .hd-f,#tig .hd-t,#tig .hd-m,#imp{display:none}
+#tig.g-clap .hd-i,#tig.g-bump .hd-i{display:none}#tig.g-clap .hd-o{display:inline}#tig.g-bump .hd-f{display:inline}
+#tig.g-thumb #ar .hd-i,#tig.g-mid #ar .hd-i{display:none}#tig.g-thumb #ar .hd-t,#tig.g-mid #ar .hd-m{display:inline}
+#tig.g-clap #al,#tig.g-bump #al{transform:rotate(-50deg)}#tig.g-clap #ar,#tig.g-bump #ar{transform:rotate(50deg)}
+#tig.g-thumb #ar{transform:rotate(-100deg)}#tig.g-mid #ar{transform:rotate(-155deg)}
+@keyframes clL{0%,100%{transform:rotate(-50deg)}50%{transform:rotate(-33deg)}}@keyframes clR{0%,100%{transform:rotate(50deg)}50%{transform:rotate(33deg)}}
+@keyframes bpL{0%{transform:rotate(-100deg)}60%{transform:rotate(-40deg)}100%{transform:rotate(-50deg)}}@keyframes bpR{0%{transform:rotate(100deg)}60%{transform:rotate(40deg)}100%{transform:rotate(50deg)}}
+@keyframes jig{50%{transform:rotate(-146deg)}}@keyframes roll{0%{transform:translate(0,0)}35%{transform:translate(2px,-3px)}65%{transform:translate(-2px,-3px)}100%{transform:translate(0,0)}}
+@keyframes tw{50%{transform:translateY(2px)}}@keyframes imp{0%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1.7)}}
+#tig.g-clap #al{animation:clL .28s 7}#tig.g-clap #ar{animation:clR .28s 7}
+#tig.g-bump #al{animation:bpL .5s both}#tig.g-bump #ar{animation:bpR .5s both}
+#tig.g-mid #ar{animation:jig .5s ease-in-out 3}
+#imp{transform-origin:60px 117px}#tig.g-bump #imp{display:inline;animation:imp .6s .25s both}
+#tig.f-s .pp{animation:roll 1.4s ease-in-out}#tig.f-w .tg{animation:tw .3s ease-in-out 6}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+@keyframes leg{from{transform:translateY(0) rotate(-14deg)}to{transform:translateY(-5px) rotate(14deg)}}
+@keyframes armS{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+#tig .lg{transform-box:fill-box;transform-origin:50% 0}
+#tig.run .l1{animation:leg .22s ease-in-out infinite alternate}#tig.run .l2{animation:leg .22s ease-in-out infinite alternate-reverse}
+#tig.run #al{animation:armS .22s ease-in-out infinite alternate}#tig.run #ar{animation:armS .22s ease-in-out infinite alternate-reverse}
+#tig.run #tgv svg{animation:bob .25s ease-in-out infinite}
+#tig.run .e-n,#tig.run .m-n{display:none}#tig.run .e-h,#tig.run .m-h{display:inline}
+#tig.run #tgb{opacity:0}
+.tgh span{display:flex;align-items:center;gap:6px}#jvs{width:auto;max-width:40vw;padding:4px 6px;margin:0;font-size:12px}
+.lim{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0}.lim input{width:76px;margin:0 0 0 6px;padding:6px 10px}
+@keyframes pun{0%{transform:rotate(0) scale(1)}30%{transform:rotate(-24deg) scale(1.9)}55%{transform:rotate(-6deg) scale(1.5)}100%{transform:rotate(0) scale(1)}}
+@keyframes pun2{0%{transform:rotate(0) scale(1)}30%{transform:rotate(24deg) scale(1.9)}55%{transform:rotate(6deg) scale(1.5)}100%{transform:rotate(0) scale(1)}}
+@keyframes kck{0%,100%{transform:rotate(0)}35%,60%{transform:rotate(-95deg)}}
+@keyframes lean{0%,100%{transform:rotate(0)}35%,60%{transform:rotate(-9deg) translateX(4px)}}
+#tig.g-punch .hd-i{display:none}#tig.g-punch .hd-f{display:inline}
+#tig.g-punch #ar{animation:pun .9s cubic-bezier(.2,.8,.2,1) 2}#tig.g-punch #al{animation:pun2 .9s .45s cubic-bezier(.2,.8,.2,1) 2}
+#tig.g-kick .l2{animation:kck 1s ease-in-out 2}#tig.g-kick #tgv svg{animation:lean 1s ease-in-out 2}
+</style></head><body><div id="app"></div>
+<script>
+/* Chạy ngoài Claude: gọi AI qua hàm Edge /api/ai (khóa API nằm trên máy chủ). Kết quả được truyền dần nên bài dài vẫn không bị quá giờ. */
+if(!window.claude){window.claude={use:async()=>async p=>{
+ const H={'content-type':'application/json'},go=()=>fetch('/api/ai',{method:'POST',headers:H,body:JSON.stringify({prompt:p})});
+ let c=localStorage.getItem('vn_code');if(c)H['x-access-code']=c;
+ let r=await go();
+ if(r.status==404||r.status==405)throw{code:'na'};
+ if(r.status==401){c=(prompt('Nhập mã truy cập để dùng AI:')||'').trim();if(!c)throw{code:'not_granted'};localStorage.setItem('vn_code',c);H['x-access-code']=c;r=await go()}
+ if(r.status==401){localStorage.removeItem('vn_code');throw{code:'not_granted'}}
+ if(r.status==429)throw{code:'rate_limited'};
+ if(!r.ok||!r.body)throw{code:'err'};
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
+ for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);
+   if(l.startsWith('data:')){try{const j=JSON.parse(l.slice(5));if(j.type=='content_block_delta'&&j.delta&&j.delta.text)text+=j.delta.text;if(j.type=='message_delta'&&j.delta&&j.delta.stop_reason)stop=j.delta.stop_reason}catch(e){}}}}
+ if(!text)throw{code:'err'};
+ return{text,truncated:stop=='max_tokens'}}}}
+</script>
+
+<script>
+const D={
+oxford:["Oxford 3000 (mẫu)","Từ thông dụng",`achieve|đạt được|She worked hard to achieve her goal.
+benefit|lợi ích|Exercise has many health benefits.
+consider|cân nhắc|Please consider my offer.
+decision|quyết định|It was a difficult decision.
+effort|nỗ lực|He made a great effort to learn.
+familiar|quen thuộc|This song sounds familiar.
+improve|cải thiện|I want to improve my English.
+opportunity|cơ hội|This job is a great opportunity.
+refer|đề cập, tham khảo|He referred to his notes.
+support|ủng hộ, hỗ trợ|My family supports me.`],
+cambridge:["Cambridge B1 đến B2 (mẫu)","Từ trung cấp",`reliable|đáng tin cậy|She is a reliable colleague.
+approach|cách tiếp cận|We need a new approach.
+significant|đáng kể|There was a significant change.
+convince|thuyết phục|He convinced me to join.
+essential|thiết yếu|Water is essential for life.
+reluctant|miễn cưỡng|She was reluctant to speak.
+obvious|hiển nhiên|The answer is obvious.
+concern|mối lo ngại|Safety is our main concern.
+gather|tập hợp, thu thập|We gathered in the hall.
+tend|có xu hướng|Prices tend to rise in summer.`],
+idiom:["Idioms","Thành ngữ",`break the ice|phá vỡ sự ngượng ngùng|He told a joke to break the ice.
+piece of cake|rất dễ|The test was a piece of cake.
+hit the books|học chăm chỉ|I have to hit the books tonight.
+under the weather|không khỏe|I feel a bit under the weather.
+once in a blue moon|hiếm khi|We eat out once in a blue moon.
+spill the beans|lỡ tiết lộ bí mật|Who spilled the beans?
+cost an arm and a leg|rất đắt|That car cost an arm and a leg.
+bite the bullet|cắn răng chịu đựng|I will just bite the bullet and go.
+call it a day|dừng việc, nghỉ|Let’s call it a day.
+the ball is in your court|đến lượt bạn quyết định|I made my offer, so the ball is in your court.`],
+colloc:["Collocations","Cụm từ đi cùng nhau",`make a decision|đưa ra quyết định|You need to make a decision soon.
+take a break|nghỉ giải lao|Let’s take a break.
+do homework|làm bài tập|I do my homework after dinner.
+heavy rain|mưa lớn|There was heavy rain last night.
+strong coffee|cà phê đậm|I prefer strong coffee.
+pay attention|chú ý|Please pay attention to the teacher.
+catch a cold|bị cảm|I caught a cold last week.
+break a promise|thất hứa|He never breaks a promise.
+save time|tiết kiệm thời gian|This tool saves time.
+keep in touch|giữ liên lạc|We kept in touch after school.`],
+phrasal:["Phrasal verbs","Cụm động từ",`give up|từ bỏ|Never give up on your dream.
+look after|chăm sóc|She looks after her grandmother.
+turn down|từ chối, vặn nhỏ|He turned down the job offer.
+carry on|tiếp tục|Carry on with your work.
+come across|tình cờ gặp|I came across an old photo.
+figure out|tìm ra, hiểu ra|I can’t figure out this problem.
+put off|trì hoãn|Do not put off your homework.
+run out of|hết (cái gì)|We ran out of milk.
+get along with|hòa thuận với|I get along with my coworkers.
+set up|thiết lập, thành lập|They set up a new company.`]};
+if(location.hash=='#blank')for(const k in D)delete D[k];
+const BI=Object.keys(D);
+let S={decks:{},prog:{}};
+try{const r=localStorage.getItem('vocabnest1');if(r)S=JSON.parse(r)}catch(e){}
+S.img=S.img||{};S.pass=S.pass||[];
+const save=()=>{try{localStorage.setItem('vocabnest1',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>[...a].sort(()=>Math.random()-.5);
+const now=()=>Date.now();
+const cards=id=>D[id]?D[id][2].split('\n').map(l=>{const p=l.split('|');return{w:p[0],m:p[1],e:p[2]||''}}).concat((S.ext||{})[id]||[]):((S.decks[id]||{}).cards||[]);
+const name=id=>D[id]?D[id][0]:S.decks[id].name;
+const tgt=id=>D[id]?((S.ext=S.ext||{})[id]=S.ext[id]||[]):S.decks[id].cards;
+const key=(id,c)=>id+'::'+c.w.toLowerCase();
+const lvp=c=>c.lv?` <span class="pill c${esc(c.lv[0])}">${esc(c.lv)}</span>`:'';
+const pic=c=>{const u=S.img[c.k];return u?`<img src="${u}" alt="" style="max-width:100%;max-height:150px;border-radius:14px;margin-bottom:6px">`:c.em?`<span style="display:block;font-size:56px;line-height:1.1">${esc(c.em)}</span>`:''};
+const meta=c=>pic(c)+(c.ipa?`<span class="mu">${esc(c.ipa)}</span>`:'')+(c.pos?` <span class="pill">${esc(c.pos)}</span>`:'')+lvp(c);
+const hue=id=>[...id].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+const det=c=>(c.e?`<p class="ex">${esc(c.e)}</p>`:'')+(c.wf?`<p class="mu" style="font-size:14px">Họ từ: ${esc(c.wf)}</p>`:'')+(c.nt?`<div class="nt">${esc(c.nt)}</div>`:'');
+function stats(id){let n=0,d=0,l=0;const cs=cards(id);for(const c of cs){const p=S.prog[key(id,c)];if(!p)n++;else if(p.due<=now())d++;else if(p.iv>=7&&p.n>=3)l++}return{n,d,l,t:cs.length}}
+function sched(o,q){const p={ef:2.5,iv:0,n:0,...o};
+if(q==0){p.iv=0;p.n=0;p.ef=Math.max(1.3,p.ef-.2);p.due=now()+6e5}
+else{p.n++;p.iv=[0,1,3,7][q];
+p.due=now()+p.iv*864e5}return p}
+const rate=(k,q)=>{S.prog[k]=sched(S.prog[k],q);save()};
+const lbl=(k,q)=>{const p=sched(S.prog[k],q);return p.iv==0?'10 phút':p.iv<30?p.iv+' ngày':Math.round(p.iv/30)+' tháng'};
+
+let V={v:'home'},Q=[],qi=0,mode='',deckId='',stat={ok:0,bad:0},rev=false,picked=null,opts=[],ty='',cram=false;
+function go(v,x){V={v,...x};const a=$('app');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');setTimeout(()=>a.classList.remove('enter'),800);render();window.scrollTo(0,0)}
+function render(){
+ const f={home:home,deck:deckV,study:study,imp:impV,pimp:pimpV,pread:preadV,wd:wdV,lib:libV,rv:rvV,bak:bakV}[V.v];
+ $('app').innerHTML=f();
+ if(V.v=='imp')pm();if(V.v=='pimp')pm2();
+ if(V.v=='deck'&&V.hl&&!V.sc){V.sc=1;setTimeout(()=>{const e=document.querySelector('.w.hl');if(e)e.scrollIntoView({behavior:'smooth',block:'center'})},450)}
+ const x=$('nx')||$('ti');if(x)x.focus();
+ const ap=$('app');if(ap.classList.contains('enter')){[...ap.children].forEach((e,i)=>{e.style.animationDelay=Math.min(i*50,650)+'ms'});document.querySelectorAll('.cn').forEach(e=>{const t=+e.textContent,s=performance.now(),f=n=>{const p=Math.min(1,(n-s)/700);e.textContent=Math.round(t*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+ if(V.v=='study'&&!Q[qi]&&!V.cf){V.cf=1;setTimeout(confetti,250)}
+}
+function home(){
+ let td=0;
+ const row=id=>{const s=stats(id);td+=s.d;return `<div class="item" style="--h:${hue(id)}" onclick="go('deck',{id:'${id}'})"><div><b>${esc(name(id))}</b><small>${D[id]?D[id][1]+', ':''}${s.t} từ, ${s.n} chưa học</small></div>${s.d?`<span class="pill">${s.d} cần ôn</span>`:'<span class="mu">›</span>'}</div>`};
+ const b=BI.map(row).join(''),u=Object.keys(S.decks).map(row).join(''),P=S.pass.map((p,i)=>`<div class="item" style="--h:${hue(p.title)}" onclick="go('pread',{i:${i}})"><div><b>${esc(p.title)}</b><small>${{cloze:'Cloze',err:'Tìm lỗi sai',nuance:'Trắc nghiệm'}[p.kind]||'Reading'}, ${p.qs.length} câu</small></div><span class="mu">›</span></div>`).join('');
+ return `<h1>Vocab Nest</h1><p class="mu">${td?`Hôm nay có <b>${td}</b> từ đến hạn ôn.`:'Chưa có từ nào đến hạn. Học thêm từ mới nhé.'}</p>${(window.Notification&&Notification.permission!='granted')?`<button class="ghost" onclick="askN()">Bật thông báo khi đến hạn ôn</button>`:''}
+ <button class="ghost" onclick="go('lib',{q:'',lv:'',ps:''})">Thư viện từ (tìm kiếm, lọc CEFR)</button><button class="ghost" onclick="go('bak')">Sao lưu và khôi phục dữ liệu</button><h3>Bộ của tôi</h3>${u||'<p class="mu">Chưa có bộ nào. Tạo bộ đầu tiên của bạn bên dưới.</p>'}
+ <button class="btn" onclick="go('imp')">Tạo bộ hoặc nhập từ vựng</button>
+ <h3>Luyện tập từ đã học</h3><p class="mu" style="font-size:14px">Bài được Claude tạo mới mỗi lần, từ ${learned().length} từ bạn đã học.</p><div class="bk"><button class="btn m5 gxb" onclick="gx('mcq')">Trắc nghiệm</button><button class="btn m1 gxb" onclick="gx('read')">Reading</button><button class="btn m4 gxb" onclick="gx('wf')">Word form</button><button class="btn m3 gxb" onclick="gx('err')">Tìm lỗi sai</button></div><button class="btn m2" style="margin-top:8px" onclick="bk('cloze')">Guided cloze</button><button class="ghost" onclick="aiCheck()">Kiểm tra quyền AI</button><p id="gs" class="mu" style="font-size:14px"></p><h3>Tạo thêm</h3><button class="ghost" onclick="go('pimp',{})">Tạo bài bằng AI hoặc nhập file JSON</button>
+ ${BI.length?`<h3>Bộ có sẵn</h3>${b}`:''}
+ ${BI.length?`<p class="mu" style="font-size:13px">Mỗi bộ mẫu có 10 từ. Muốn bộ đầy đủ, hãy nhập từ file Excel hoặc nhờ AI tạo.</p>`:''}`}
+function deckV(){const id=V.id,s=stats(id),my=!D[id],bn=D[id]?D[id][2].split('\n').length:0,sel=V.sel||(s.d?'due':'new');
+ const L=cards(id).map((c,i)=>`<div class="w${V.hl&&V.hl.includes(c.w.toLowerCase())?' hl':''}"><div style="cursor:pointer;flex:1" onclick="go('wd',{id:'${id}',i:${i}})"><b>${esc(c.w)}</b> <span class="mu">${esc(c.m)}</span></div>${c.lv?`<span class="pill c${esc(c.lv[0])}" style="height:fit-content">${esc(c.lv)}</span>`:''}<a onclick="up(${i})">📷</a>${my||i>=bn?`<a onclick="rmw(${i})">✕</a>`:''}</div>`).join('');
+ return `<a class="back" onclick="go('home')">‹ Quay lại</a><h2>${esc(name(id))}</h2>
+ ${V.hl?`<div class="nt">Đã thêm ${V.hl.length} từ mới vào bộ. Từ mới được làm nổi trong danh sách bên dưới.</div>`:''}<div class="stats"><div><b class="cn">${s.n}</b>chưa học</div><div><b class="cn">${s.d}</b>đến hạn</div><div><b class="cn">${s.l}</b>đã thuộc</div></div>
+ <div class="seg"><button class="${sel=='due'?'on':''}" onclick="V.sel='due';render()">Ôn tập (${s.d})</button><button class="${sel=='new'?'on':''}" onclick="V.sel='new';render()">Học từ mới (${s.n})</button></div>
+ <div class="lim"><span class="mu">Số từ mỗi lượt:</span>${[5,10,20,30,50].map(n=>`<span class="chip${(S.lim||10)==n?'':' col'}" onclick="S.lim=${n};save();render()">${n}</span>`).join('')}<input id="lm" type="number" min="1" max="500" value="${S.lim||10}" onchange="S.lim=Math.max(1,Math.min(500,+this.value||10));save();render()"></div>
+ <div class="modes"><button class="btn m1" onclick="start('${id}','card')">Flashcard</button>
+ 
+ <button class="btn m3" onclick="start('${id}','type')">Gõ từ</button><button class="btn m4" onclick="start('${id}','wf')">Điền dạng từ (họ từ)</button></div>
+ ${1?`<h3>Thêm từ</h3><button class="btn" onclick="go('imp',{to:'${id}'})">Thêm bằng prompt AI hoặc file</button><input id="aw" placeholder="Từ hoặc cụm từ"><input id="am" placeholder="Nghĩa"><input id="ae" placeholder="Ví dụ (tuỳ chọn)"><div class="g3"><input id="ai" placeholder="IPA"><input id="al" placeholder="CEFR"><input id="ap" placeholder="Loại từ"></div><input id="af" placeholder="Họ từ, ví dụ: beneficial (adj); benefit (v)"><input id="an" placeholder="Ghi chú cách dùng, khác gì từ gần nghĩa (tuỳ chọn)"><button class="ghost" onclick="addw()">Thêm từ</button>`:''}
+ ${V.warn?`<p class="badt">${V.warn}</p>`:''}<input type="file" id="pf" accept="image/*" hidden onchange="pup(this)"><h3>Danh sách (${s.t} từ)</h3>${L||'<p class="mu">Bộ còn trống. Thêm từ hoặc nhập từ file.</p>'}
+ ${my?`<button class="ghost bad" onclick="delDeck()">${V.cd?'Bấm lần nữa để xóa bộ':'Xóa bộ này'}</button>`:''}`}
+function addw(){const v=i=>$(i).value.trim(),w=v('aw'),m=v('am');if(!w||!m)return;review(V.id,'',[{w,m,e:v('ae'),ipa:v('ai'),lv:v('al').toUpperCase(),pos:v('ap'),wf:v('af'),nt:v('an')}])}
+function rmw(i){const n=D[V.id]?D[V.id][2].split('\n').length:0;if(i<n)return;tgt(V.id).splice(i-n,1);save();render()}
+function delDeck(){if(V.cd){delete S.decks[V.id];save();go('home')}else{V.cd=1;render()}}
+
+function up(i){V.pi=i;$('pf').click()}
+function pup(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{const im=new Image();im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);S.img[key(V.id,cards(V.id)[V.pi])]=cv.toDataURL('image/jpeg',.7);save();render()};im.src=e.target.result};r.readAsDataURL(f)}
+let lastN=0,wq,eq,cq;
+function dueAll(){let t=0;for(const id of [...BI,...Object.keys(S.decks)])t+=stats(id).d;return t}
+function askN(){try{Notification.requestPermission().then(()=>{chk(1);if(V.v=='home')render()})}catch(e){}}
+function chk(f){const n=dueAll();document.title=n?`(${n}) Vocab Nest`:'Vocab Nest';if((n>lastN||(f&&n))&&window.Notification&&Notification.permission=='granted')try{new Notification('Đến giờ ôn từ vựng',{body:`Có ${n} từ cần ôn ngay.`})}catch(e){}lastN=n}
+setInterval(()=>{chk();if(V.v=='home'&&!window.GB)render()},60000);setTimeout(()=>chk(),500);
+const wfp=c=>(c.wf||'').split(';').map(x=>{const m=x.trim().match(/^(.+?)\s*\((\w+)\)$/);return m?{f:m[1],p:m[2]}:null}).filter(Boolean);
+function mkerr(c){if(!c.e)return null;const t=c.e.split(' '),b=c.w.split(' ')[0].toLowerCase(),st=b.slice(0,Math.max(3,b.length-2));
+ const i=t.findIndex(x=>x.toLowerCase().replace(/[^a-z]/g,'').startsWith(st));if(i<0)return null;
+ const o=t[i].replace(/[^A-Za-z]/g,''),pre=t[i].slice(0,t[i].indexOf(o)),post=t[i].slice(pre.length+o.length);
+ let bad=o.length>3?o[0]+o[2]+o[1]+o.slice(3):o+'s';if(bad==o)bad=o+'s';return{t,i,o,pre,post,bad}}
+const nxb='<button class="btn" id="nx" onclick="nextQ()">Tiếp tục</button>';
+function pickE(j){if(picked!=null)return;picked=j;mark(j==eq.i);render()}
+const errv=c=>{const e=eq;return `<div class="fc" style="min-height:150px;cursor:default;display:block;text-align:left"><div class="mu" style="margin-bottom:10px">Chạm vào từ bị sai</div><div style="font-size:20px;line-height:2.1">${e.t.map((x,j)=>`<span class="tk ${picked!=null?(j==e.i?'ok':j==picked?'bad':''):''}" onclick="pickE(${j})">${esc(j==e.i?e.pre+e.bad+e.post:x)}</span>`).join(' ')}</div></div>`+(picked!=null?`<p>Đúng ra là <b>${esc(e.o)}</b> (${esc(c.w)}: ${esc(c.m)})</p><p class="ex">${esc(c.e)}</p>`+nxb:'')};
+const wfv=c=>`<div class="fc" style="min-height:190px;cursor:default"><div class="big">${esc(c.w)}</div><div class="pill">${esc(wq.p)}</div><div class="mu">Viết dạng ${esc(wq.p)} của từ này</div></div>`+(picked==null?`<input id="ti" placeholder="Gõ dạng từ" autocomplete="off" autocapitalize="off" onkeydown="if(event.key=='Enter')typeCheck()"><button class="btn" onclick="typeCheck()">Kiểm tra</button>`:`<p>${picked?'<span class="okt">Chính xác</span>':`<span class="badt">Chưa đúng</span>, bạn gõ: ${esc(ty)||'(trống)'}`}</p><p>Đáp án: <b>${esc(wq.f)}</b></p><p class="mu" style="font-size:14px">Họ từ: ${esc(c.wf)}</p>${nxb}`);
+function start(id,m){deckId=id;mode=m;const cs=cards(id).map(c=>({...c,k:key(id,c)})).filter(c=>m=='wf'?wfp(c).length>0:m=='err'?!!mkerr(c):m=='col'?colp(c).length>0:1);
+ const sel=V.sel||(stats(id).d?'due':'new');Q=(sel=='due'?cs.filter(c=>S.prog[c.k]&&S.prog[c.k].due<=now()).sort((a,b)=>S.prog[a.k].due-S.prog[b.k].due):cs.filter(c=>!S.prog[c.k])).slice(0,S.lim||10);
+ cram=sel=='due'&&!Q.length;if(cram)Q=shuf(cs).slice(0,S.lim||10);
+ if(!Q.length){V.warn=sel=='new'?'Không còn từ mới trong bộ này.':m=='wf'?'Bộ này chưa có từ nào có “họ từ”. Hãy nhập bằng prompt AI mới.':m=='col'?'Bộ này chưa có collocation. Hãy nhập bằng prompt AI mới.':'Chưa có câu ví dụ phù hợp để tạo bài tìm lỗi.';return render()}qi=0;stat={ok:0,bad:0};prep();go('study')}
+function prep(){rev=false;picked=null;const c=Q[qi];if(c&&mode=='wf')wq=shuf(wfp(c))[0];if(c&&mode=='err')eq=mkerr(c);if(c&&mode=='col'){cq=shuf(colp(c))[0];const o=[...new Set(cards(deckId).map(x=>x.w).filter(w=>w!=c.w))];opts=shuf([c.w,...shuf(o).slice(0,3)])}
+ if(c&&mode=='mcq'){const same=[...new Set(cards(deckId).map(x=>x.m).filter(m=>m!=c.m))];let pk=shuf(same).slice(0,3);
+  if(pk.length<3){const o=[...new Set(BI.flatMap(i=>cards(i).map(x=>x.m)).filter(m=>m!=c.m&&!pk.includes(m)))];pk=pk.concat(shuf(o).slice(0,3-pk.length))}
+  opts=shuf([c.m,...pk])}}
+function say(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(Q[qi].w);u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
+function mark(ok){const c=Q[qi];rate(c.k,ok?2:0);tig(ok?'ok':'bad',c.w);if(ok)stat.ok++;else{stat.bad++;Q.push(c)}}
+let gl=0;function grade(q){if(gl)return;gl=1;const f=document.querySelector('.fc');if(f)f.classList.add(q?'exr':'exl');
+ setTimeout(()=>{gl=0;const c=Q[qi];rate(c.k,q);if(q==0)tig('bad',c.w,0,FG);else if(q==1)tig('bad',c.w,0,HD);else tig('ok',c.w,0,q==3?EZ:OKS);if(q==0){stat.bad++;Q.push(c)}else stat.ok++;qi++;prep();render()},270)}
+function pick(i){if(picked!=null)return;picked=i;mark(opts[i]==(mode=='col'?Q[qi].w:Q[qi].m));render()}
+function typeCheck(){if(picked!=null)return;const c=Q[qi];ty=$('ti').value.trim();const ok=ty.toLowerCase()==(mode=='wf'?wq.f:c.w).toLowerCase();picked=ok?1:0;mark(ok);render()}
+function nextQ(){qi++;prep();render()}
+function study(){const c=Q[qi];
+ if(!c)return `<div class="center"><h2>Hoàn thành</h2><p>Đúng ${stat.ok}, cần ôn lại ${stat.bad}</p><button class="btn" onclick="go('deck',{id:deckId})">Về bộ từ</button><button class="ghost" onclick="go('home')">Trang chủ</button></div>`;
+ const top=`<div class="top"><a class="back" onclick="go('deck',{id:deckId})">✕</a><div class="bar"><i style="width:${Math.min(100,qi/Q.length*100)}%"></i></div>${cram?'<span class="pill">Ôn thêm</span>':`<span class="mu">${qi+1}/${Q.length}</span>`}</div>`;
+ const nx=`<button class="btn" id="nx" onclick="nextQ()">Tiếp tục</button>`;
+ let b='';
+ if(mode=='wf'){b=wfv(c)}else if(mode=='col'){b=colv(c)}else if(mode=='err'){b=errv(c)}else if(mode=='card'){
+  b=`<div class="fc fl" onclick="rev=true;render()"><div class="big">${esc(c.w)}</div><div>${meta(c)}</div><button class="spk" onclick="event.stopPropagation();say()">🔊</button>${rev?`<div style="font-size:20px;font-weight:600">${esc(c.m)}</div>${c.e?`<div class="ex">${esc(c.e)}</div>`:''}${c.wf?`<div class="mu" style="font-size:14px">Họ từ: ${esc(c.wf)}</div>`:''}${c.nt?`<div class="nt">${esc(c.nt)}</div>`:''}`:'<div class="mu">Chạm để xem nghĩa</div>'}</div>`+
+  (rev?`<div class="rt">${[0,1,2,3].map(q=>`<button class="r r${q}" onclick="grade(${q})">${['Quên','Khó','Dễ','Rất dễ'][q]}<small>${lbl(c.k,q)}</small></button>`).join('')}</div>`:'');
+ }else if(mode=='mcq'){
+  b=`<div class="fc" style="min-height:190px;cursor:default"><div class="big">${esc(c.w)}</div><button class="spk" onclick="say()">🔊</button></div><div style="margin-top:12px">${opts.map((o,i)=>`<button class="opt ${picked!=null?(o==c.m?'ok':i==picked?'bad':''):''}" onclick="pick(${i})">${esc(o)}</button>`).join('')}</div>`+(picked!=null?`<p>${meta(c)}</p>`+det(c)+nx:'');
+ }else{
+  const mk=c.e?c.e.replace(new RegExp(c.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig'),'____'):'';
+  b=`<div class="fc" style="min-height:190px;cursor:default"><div style="font-size:24px;font-weight:800">${esc(c.m)}</div>${mk?`<div class="ex">${esc(mk)}</div>`:''}</div>`+
+  (picked==null?`<input id="ti" placeholder="Gõ từ tiếng Anh" autocomplete="off" autocapitalize="off" onkeydown="if(event.key=='Enter')typeCheck()"><button class="btn" onclick="typeCheck()">Kiểm tra</button>`:
+  `<p>${picked?'<span class="okt">Chính xác</span>':`<span class="badt">Chưa đúng</span>, bạn gõ: ${esc(ty)||'(trống)'}`}</p><p>Đáp án: <b>${esc(c.w)}</b> <button class="spk" style="font-size:18px" onclick="say()">🔊</button></p><p>${meta(c)}</p>${det(c)}${nx}`);
+ }
+ return top+b}
+
+function pimpV(){const w=V.id?cards(V.id).map(c=>c.w).slice(0,25).join(', '):'';
+ return `<a class="back" onclick="go('${V.id?'deck':'home'}',{id:'${V.id||''}'})">‹ Quay lại</a><h2>Tạo bài đọc hoặc cloze</h2>
+ <p class="mu">${w?'Bài sẽ dùng các từ trong bộ: '+esc(w):'Bạn có thể chọn chủ đề tuỳ ý.'}</p>
+ <select id="kd" onchange="pm2()"><option value="read">Reading (đọc hiểu HSG)</option><option value="cloze">Cloze test (điền từ)</option><option value="err"${V.k=='err'?' selected':''}>Tìm lỗi sai (thì, ngữ pháp, từ vựng, cấu trúc)</option><option value="nuance"${V.k=='nuance'?' selected':''}>Trắc nghiệm (chọn từ đúng ngữ cảnh)</option></select>
+ <div class="g3"><input id="tp" placeholder="Chủ đề" oninput="pm2()"><select id="lv" onchange="pm2()"><option>HSG cấp tỉnh</option><option>HSG cấp quốc gia</option><option>B2</option><option>C1</option></select><span></span></div>
+ <textarea id="pr" readonly rows="8"></textarea><button class="ghost" onclick="cp()">Sao chép prompt</button>
+ <button class="btn" id="gb" onclick="gen('p')">Để Claude tạo bài luôn</button><h3>Dán kết quả JSON từ AI, hoặc chọn file JSON</h3><textarea id="tx" rows="7" placeholder="{ &quot;title&quot;: ... }"></textarea><input type="file" id="jf" accept=".json,application/json" onchange="jf(this)">
+ <button class="btn" onclick="savePass()">Làm bài ngay hoặc nhập file</button><p id="ms" class="mu"></p>`}
+function pm2(){const k=$('kd').value,w=V.id?cards(V.id).map(c=>c.w).slice(0,25).join(', '):'';
+ if(k=='nuance'){$('pr').value=`Hãy tạo bài luyện sắc thái nghĩa (semantic nuance) tiếng Anh, chủ đề “${$('tp').value.trim()||'[chủ đề]'}”, trình độ ${$('lv').value}, gồm 10 câu.${w?` Ưu tiên dùng các từ sau làm đáp án đúng hoặc từ gây nhiễu: ${w}.`:''}\nMỗi câu là một câu tiếng Anh có đúng một chỗ trống ____. Bốn lựa chọn là bốn từ cùng loại từ, gần nghĩa nhau nhưng khác sắc thái, mức độ trang trọng, collocation hoặc tình huống sử dụng. Chỉ có đúng một từ hợp ngữ cảnh của câu; ba từ còn lại đúng nghĩa chung nhưng sai ở tình huống cụ thể (không dùng từ hoàn toàn sai nghĩa). Câu phải có đủ manh mối ngữ cảnh để chỉ có một đáp án đúng.\nChỉ trả về JSON hợp lệ, không dùng markdown, đúng cấu trúc: {"title":"...","text":"Choose the word that best fits the context of each sentence.","qs":[{"q":"câu có chỗ trống ____","o":["từ 1","từ 2","từ 3","từ 4"],"a":0,"why":"giải thích bằng tiếng Việt: vì sao từ đúng hợp ngữ cảnh, và mỗi từ còn lại khác ở sắc thái hoặc tình huống nào"}]}. Trường a là chỉ số (từ 0) của đáp án đúng.`;return}
+ if(k=='err'){$('pr').value=`Hãy tạo bài tìm lỗi sai (error identification) tiếng Anh theo dạng đề ${$('lv').value}, chủ đề “${$('tp').value.trim()||'[chủ đề]'}”, gồm 10 câu.${w?` Hãy dùng tự nhiên các từ sau: ${w}.`:''}\nMỗi câu có đúng 1 lỗi sai, thuộc các loại: thì của động từ, sự hòa hợp chủ ngữ và động từ, mạo từ và giới từ, dạng từ (word form), từ vựng và collocation, cấu trúc câu (so sánh, câu điều kiện, mệnh đề quan hệ, đảo ngữ, song song). Không dùng lỗi chính tả. Mỗi loại xuất hiện ít nhất một lần, câu phải tự nhiên và lỗi không quá lộ liễu.\nTrong mỗi câu, đánh dấu đúng 4 phần để người học chọn bằng [A]...[/A], [B]...[/B], [C]...[/C], [D]...[/D]; một trong bốn phần là phần sai, các phần còn lại của câu để nguyên bên ngoài dấu.\nChỉ trả về JSON hợp lệ, không dùng markdown, đúng cấu trúc: {"title":"...","text":"Choose the underlined part (A, B, C or D) that needs correcting.","qs":[{"q":"câu hoàn chỉnh có đánh dấu [A]..[/A] [B]..[/B] [C]..[/C] [D]..[/D]","o":["nội dung phần A","nội dung phần B","nội dung phần C","nội dung phần D"],"a":0,"why":"loại lỗi, cách sửa đúng, giải thích ngắn bằng tiếng Việt"}]}. Trường a là chỉ số (bắt đầu từ 0) của phần sai.`;return}
+ $('pr').value=`Hãy viết một bài ${k=='cloze'?'cloze test (điền từ vào chỗ trống)':'đọc hiểu (reading comprehension)'} tiếng Anh theo dạng đề ${$('lv').value}, chủ đề “${$('tp').value.trim()||'[chủ đề]'}”, khoảng 300 đến 400 từ.${w?` Hãy dùng tự nhiên các từ sau trong bài: ${w}.`:''}\n${k=='cloze'?'Đánh dấu chỗ trống trong bài là (1) ____, (2) ____... Tạo 10 chỗ trống, mỗi chỗ có 4 lựa chọn, kiểm tra từ vựng, collocation, dạng từ và ngữ pháp.':'Tạo 8 đến 10 câu hỏi trắc nghiệm 4 lựa chọn: ý chính, chi tiết, suy luận, từ đồng nghĩa trong ngữ cảnh, đại từ chỉ đối tượng, thái độ của tác giả.'}\nChỉ trả về JSON hợp lệ, không dùng markdown, đúng cấu trúc: {"title":"...","text":"...","qs":[{"q":"câu hỏi hoặc (1)","o":["lựa chọn 1","lựa chọn 2","lựa chọn 3","lựa chọn 4"],"a":0,"why":"giải thích ngắn bằng tiếng Việt"}]}. Trường a là chỉ số (bắt đầu từ 0) của đáp án đúng.`}
+async function gen(t){const b=$('gb'),o=b.textContent;
+ if(t=='v'&&!$('tp').value.trim())return m('Hãy nhập chủ đề trước.');
+ if(t=='p'&&!V.id&&!$('tp').value.trim())return m('Hãy nhập chủ đề trước.');
+ b.disabled=true;b.textContent='Đang tạo, chờ khoảng 20 đến 60 giây...';m('');
+ try{const sp=await AIP;
+  if(!sp){try{navigator.clipboard.writeText($('pr').value)}catch(e){}m('AI không chạy được ở cửa sổ này. Mình đã sao chép prompt: dán vào chat Claude (hoặc AI khác), rồi dán kết quả vào ô bên dưới và bấm Nhập vào bộ.')}
+  else{const r=await sp($('pr').value+'\n\nChỉ trả về đúng định dạng yêu cầu, không thêm lời dẫn.',{cache:false});let x=r.text;
+   if(r.truncated){if(t=='v')x=x.split('\n').slice(0,-1).join('\n');else throw {code:'long'}}
+   $('tx').value=x;if(t=='p')savePass();else imp()}}
+ catch(e){m(e&&e.code=='not_granted'?'Bạn đã từ chối quyền. Hãy dùng nút sao chép prompt.':e&&e.code=='rate_limited'?'Đang bị giới hạn, hãy thử lại sau ít phút.':e&&e.code=='long'?'Bài bị cắt vì quá dài. Hãy giảm độ dài hoặc số câu rồi thử lại.':'Không tạo được ('+(e&&(e.code||e.message)||'lỗi')+'). Hãy thử lại hoặc dùng nút sao chép prompt.')}
+ b.disabled=false;b.textContent=o}
+function jf(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{$('tx').value=e.target.result;m('Đã đọc file. Bấm “Lưu bài” để nhập.')};r.readAsText(f)}
+function savePass(){try{const J=JSON.parse($('tx').value.trim().replace(/^```(json)?|```$/g,'').trim()),T=[];for(const j of Array.isArray(J)?J:[J]){
+ if(!j.title||!j.text||!Array.isArray(j.qs)||!j.qs.length||j.qs.some(q=>!Array.isArray(q.o)||typeof q.a!='number'))throw 0;
+ T.push({title:j.title,kind:j.kind||$('kd').value,text:j.text,qs:j.qs})}if(Array.isArray(J)){S.pass=S.pass.filter(x=>!T.some(t=>t.title==x.title)).concat(T);save();go('home')}else go('pread',{p:T[0]})}catch(e){m('JSON chưa đúng cấu trúc. Hãy nhờ AI trả lại đúng định dạng trong prompt.')}}
+function selQ(j,k){if(V.sub)return;V.a[j]=k;render()}
+function delP(){if(V.cd){S.pass.splice(V.i,1);save();go('home')}else{V.cd=1;render()}}
+const BANK=[
+{title:'Reading: The hidden cost of multitasking',kind:'read',text:'Many people take pride in being able to do several things at once, from answering emails during a meeting to studying while watching videos. Yet research suggests that what we call multitasking is really rapid task-switching. Each time the brain changes focus, it needs a short period to adjust, and these small delays accumulate. In one experiment, volunteers who frequently switched between tasks made more errors and took longer to finish than those who worked on one task at a time. Strangely, the heavy multitaskers rated their own performance far higher. Some psychologists argue that the habit may even weaken our ability to filter out distractions. This does not mean that we should never combine activities; walking while listening to music is harmless. However, whenever a task demands careful thought, giving it undivided attention is by far the wiser choice.',qs:[
+{q:'What is the main point of the passage?',o:['Multitasking makes people feel more intelligent.','What seems like multitasking actually lowers efficiency on demanding tasks.','People should never do two things at once.','The brain works faster when it switches tasks.'],a:1,why:'Ý chính nằm ở cả đoạn: multitasking thực chất là chuyển đổi nhiệm vụ liên tục (task-switching) và làm giảm hiệu quả. A chỉ là chi tiết (họ tự đánh giá cao), C quá tuyệt đối vì tác giả nói đi bộ nghe nhạc vẫn ổn, D ngược với kết quả thí nghiệm.'},
+{q:'The word “accumulate” is closest in meaning to',o:['disappear','build up','repeat','reverse'],a:1,why:'Các độ trễ nhỏ cộng dồn lại thành tổng thời gian đáng kể nên accumulate = build up. Đáp án disappear trái nghĩa hoàn toàn; repeat chỉ lặp lại chứ không nói đến việc tích lũy.'},
+{q:'According to the experiment, heavy multitaskers',o:['finished faster but less accurately','made fewer errors','performed worse yet judged themselves better','refused to switch tasks'],a:2,why:'Câu 4 và 5 nói họ mắc nhiều lỗi hơn, chậm hơn nhưng lại tự chấm điểm cao hơn. A sai vì họ chậm hơn chứ không nhanh hơn, B sai vì lỗi nhiều hơn.'},
+{q:'The writer would most likely agree that',o:['listening to music while walking is unhelpful','combining activities is acceptable when the task is not demanding','multitasking improves concentration over time','psychologists reject the task-switching theory'],a:1,why:'Tác giả nói đi bộ nghe nhạc là harmless và chỉ khuyên dồn toàn bộ chú ý khi việc đòi hỏi suy nghĩ kỹ. Đây là câu suy luận nên đáp án không được nói thẳng mà rút ra từ hai câu cuối.'},
+{q:'The writer’s attitude toward multitasking can best be described as',o:['enthusiastic','indifferent','cautious','hostile'],a:2,why:'Tác giả đưa bằng chứng tiêu cực nhưng vẫn thừa nhận có trường hợp vô hại, nên thái độ là thận trọng (cautious). Hostile quá mạnh, vì không có từ ngữ công kích.'}]},
+{title:'Cloze: Remote work',kind:'cloze',text:'Remote work has changed how many people think about their careers. Employees no longer have to (1) ______ long hours commuting, which gives them more time for family and hobbies. However, working from home also (2) ______ new challenges. Without a clear boundary between work and rest, it is easy to (3) ______ track of time and keep answering messages late at night. Many companies have therefore started to (4) ______ guidelines that protect staff from burnout. Experts also advise workers to (5) ______ a daily routine and to take regular breaks. In the long (6) ______, a balanced approach benefits both employers and employees.',qs:[
+{q:'(1)',o:['spend','use','hold','make'],a:0,why:'spend + thời gian + V-ing (spend hours commuting). Use dùng cho công cụ, make và hold không đi với khoảng thời gian.'},
+{q:'(2)',o:['poses','raises','carries','holds'],a:0,why:'pose a challenge/threat/problem là collocation cố định. Raise đi với concerns, questions; carry và hold không hợp nghĩa.'},
+{q:'(3)',o:['lose','miss','drop','waste'],a:0,why:'lose track of time = không để ý thời gian trôi, là cụm cố định. Miss, drop, waste không tạo được cụm này.'},
+{q:'(4)',o:['introduce','invent','produce','discover'],a:0,why:'introduce guidelines = ban hành quy định. Invent và discover dùng cho phát minh và khám phá; produce là tạo ra sản phẩm.'},
+{q:'(5)',o:['establish','arrange','found','settle'],a:0,why:'establish a routine = thiết lập thói quen. Found chỉ dùng cho tổ chức, arrange là sắp xếp việc cụ thể, settle cần giới từ (settle into a routine).'},
+{q:'(6)',o:['run','stay','walk','move'],a:0,why:'in the long run = về lâu dài, là thành ngữ cố định; các từ còn lại không tạo thành thành ngữ nào.'}]},
+{title:'Tìm lỗi sai: thì, ngữ pháp, từ vựng, cấu trúc',kind:'err',text:'Choose the underlined part (A, B, C or D) that needs correcting.',qs:[
+{q:'By the time we [A]arrived[/A] at the station, the train [B]already left[/B], so we had to [C]wait[/C] for the [D]next one[/D].',o:['arrived','already left','wait','next one'],a:1,why:'Lỗi THÌ. Hành động xảy ra trước một mốc quá khứ (arrived) phải ở quá khứ hoàn thành: had already left.'},
+{q:'[A]Neither[/A] the teacher [B]nor[/B] the students [C]was[/C] aware [D]of the change[/D].',o:['Neither','nor','was','of the change'],a:2,why:'Lỗi HÒA HỢP chủ vị. Với neither...nor, động từ chia theo chủ ngữ gần nhất; students là số nhiều nên dùng were.'},
+{q:'Her [A]decision[/A] to leave the company was [B]entire[/B] [C]based[/C] on [D]personal reasons[/D].',o:['decision','entire','based','personal reasons'],a:1,why:'Lỗi DẠNG TỪ. Bổ nghĩa cho cụm quá khứ phân từ (based) cần trạng từ: entirely, không phải tính từ entire.'},
+{q:'The company decided to [A]carry[/A] [B]out[/B] a [C]deep[/C] [D]investigation[/D].',o:['carry','out','deep','investigation'],a:2,why:'Lỗi TỪ VỰNG/COLLOCATION. Investigation đi với thorough hoặc in-depth; deep dùng cho sleep, thought, breath.'},
+{q:'[A]Not only[/A] [B]he forgot[/B] the tickets, [C]but he also[/C] [D]missed[/D] the bus.',o:['Not only','he forgot','but he also','missed'],a:1,why:'Lỗi CẤU TRÚC. Not only đứng đầu câu bắt buộc đảo ngữ: Not only did he forget the tickets.'},
+{q:'The man [A]whom[/A] [B]lives[/B] next door [C]is[/C] a [D]retired pilot[/D].',o:['whom','lives','is','retired pilot'],a:0,why:'Lỗi MỆNH ĐỀ QUAN HỆ. Đại từ làm chủ ngữ của lives phải là who hoặc that; whom chỉ làm tân ngữ.'}]},
+{title:'Trắc nghiệm: chọn từ đúng ngữ cảnh',kind:'nuance',text:'Choose the word that best fits the context of each sentence.',qs:[
+{q:'The audience ____ with laughter when the comedian slipped on the stage.',o:['chuckled','giggled','roared','smirked'],a:2,why:'Roar with laughter = cười lớn của cả đám đông. Chuckle là cười khẽ một mình, giggle là cười khúc khích (hay ngượng), smirk là cười khẩy tự mãn.'},
+{q:'Armed men ____ the bank of nearly two million dollars.',o:['stole','robbed','burgled','looted'],a:1,why:'Rob + nơi hoặc người + of + tiền. Steal đi với đồ vật (steal money), burgle là đột nhập nhà, loot là cướp bóc trong bạo loạn hoặc chiến tranh.'},
+{q:'He sat on the bench and ____ the children playing in the park for an hour.',o:['saw','looked','watched','stared'],a:2,why:'Watch = chăm chú nhìn thứ đang chuyển động. See là thấy không chủ ý, look cần at, stare là nhìn chằm chằm (thường thô lỗ), không hợp với việc xem trẻ chơi.'},
+{q:'I accidentally ____ their argument through the thin wall.',o:['listened','overheard','eavesdropped','noticed'],a:1,why:'Overhear = vô tình nghe được. Eavesdrop là cố tình nghe lén, listen cần to, còn notice là nhận ra chứ không phải nghe nội dung.'},
+{q:'The bus ____ to the airport is only two dollars.',o:['price','cost','fee','fare'],a:3,why:'Fare = tiền vé phương tiện đi lại (bus fare, taxi fare). Price là giá hàng hoá, cost là chi phí bỏ ra, fee là phí dịch vụ (school fee).'},
+{q:'Interest rates are expected to ____ next month.',o:['raise','rise','arise','lift'],a:1,why:'Rise là nội động từ, không cần tân ngữ. Raise cần tân ngữ (raise rates), arise là nảy sinh (problems arise), lift là nhấc lên.'}]}
+,
+{title:'Reading: The school book swap',kind:'read',w:['gather','effort','familiar','reluctant','give up'],text:'Last spring, a group of students at a small school decided to do something about the nearly empty library shelves. They gathered unwanted books from neighbours and organised a weekly swap. At first, few classmates showed any interest, and some teachers were reluctant to give up classroom space. Yet the students put in considerable effort, advertising the idea on posters and on the school website. Within two months the shelves were full, and the library had become a familiar meeting place at lunch. The project did not solve every problem, but it proved that a simple idea, backed by determination, can bring a whole school together.',qs:[
+{q:'Why did the students start the book swap?',o:['To raise money for the school','To fill the nearly empty library','To replace old textbooks','To impress their teachers'],a:1,why:'Câu đầu nêu rõ lý do: kệ sách gần như trống (nearly empty library shelves). Các đáp án còn lại không được nhắc đến trong bài.'},
+{q:'The word “reluctant” is closest in meaning to',o:['unwilling','eager','unable','afraid'],a:0,why:'Reluctant to do sth = không sẵn lòng làm gì. Eager là trái nghĩa. Unable nói về khả năng, còn bài chỉ nói về thái độ.'},
+{q:'Which statement is TRUE according to the passage?',o:['All teachers supported the project at once','The project attracted many classmates immediately','The library was full within two months','The swap solved every problem'],a:2,why:'Câu 5 nói trong vòng hai tháng các kệ đã đầy. A sai vì một số giáo viên miễn cưỡng, B sai vì lúc đầu ít bạn quan tâm, D sai vì bài nói dự án chưa giải quyết mọi vấn đề.'},
+{q:'What can be inferred about the project’s success?',o:['It depended mainly on luck','It resulted from sustained effort and promotion','It was paid for by the school','It was ignored by the neighbours'],a:1,why:'Đáp án suy ra từ considerable effort, quảng bá bằng áp phích và website, và câu kết nhấn mạnh sự quyết tâm. Hàng xóm thực ra đã tặng sách nên D sai.'}]},
+{title:'Cloze: Study habits',kind:'cloze',w:['improve','pay attention','put off','give up','take a break'],text:'Students who want to (1) ______ their grades should plan their time carefully. It is essential to (2) ______ attention in class and to do homework regularly instead of (3) ______ it off until the last night. When a problem seems too difficult, do not (4) ______ up; ask a classmate or teacher for help. Taking a short (5) ______ every hour also helps the brain to stay fresh.',qs:[
+{q:'(1)',o:['improve','develop','expand','upgrade'],a:0,why:'Improve grades = cải thiện điểm số. Develop dùng cho kỹ năng, expand cho quy mô, upgrade cho thiết bị hoặc phần mềm.'},
+{q:'(2)',o:['pay','make','do','take'],a:0,why:'Pay attention là collocation cố định. Make, do, take không đi với attention.'},
+{q:'(3)',o:['putting','taking','turning','setting'],a:0,why:'Put off = trì hoãn. Sau instead of dùng V-ing nên là putting it off.'},
+{q:'(4)',o:['give','put','take','hold'],a:0,why:'Give up = bỏ cuộc. Các cụm put up, take up, hold up đều khác nghĩa (chịu đựng, bắt đầu theo đuổi, cướp hoặc làm chậm).'},
+{q:'(5)',o:['break','crack','split','gap'],a:0,why:'Take a break = nghỉ giải lao. Crack, split, gap chỉ vết nứt hoặc khoảng hở, không dùng cho thời gian nghỉ.'}]},
+{title:'Cloze: A job offer abroad',kind:'cloze',w:['decision','concern','opportunity','benefit','keep in touch'],text:'When Mia was offered a new job abroad, she found the (1) ______ very difficult. She felt a deep (2) ______ about leaving her family, but the (3) ______ was too good to refuse. Her friends tried to (4) ______ her to accept, saying that it would (5) ______ her career. In the end she chose to go, and promised to keep in (6) ______ with everyone.',qs:[
+{q:'(1)',o:['decision','direction','decoration','discussion'],a:0,why:'Find the decision difficult = thấy quyết định khó đưa ra. Các từ còn lại không hợp nghĩa của vế sau về việc có nên đi hay không.'},
+{q:'(2)',o:['concern','interest','benefit','effort'],a:0,why:'A deep concern about = nỗi lo sâu sắc về. Interest và benefit mang nghĩa tích cực, effort là sự nỗ lực.'},
+{q:'(3)',o:['opportunity','occasion','moment','position'],a:0,why:'Opportunity = cơ hội (đi kèm too good to refuse). Occasion là dịp, moment là khoảnh khắc, position là vị trí.'},
+{q:'(4)',o:['persuade','insist','suggest','promise'],a:0,why:'Persuade sb to do sth = thuyết phục ai làm gì. Insist và suggest không theo cấu trúc tân ngữ + to V.'},
+{q:'(5)',o:['benefit','afford','gain','profit'],a:0,why:'Benefit là ngoại động từ: benefit her career = có lợi cho sự nghiệp. Profit dùng với from, gain và afford không có nghĩa này.'},
+{q:'(6)',o:['touch','link','join','tie'],a:0,why:'Keep in touch with = giữ liên lạc, cụm cố định.'}]},
+{title:'Tìm lỗi sai: gerund, hòa hợp, từ loại',kind:'err',w:['take a break','reliable','hit the books','significant'],text:'Choose the underlined part (A, B, C or D) that needs correcting.',qs:[
+{q:'She [A]suggested[/A] [B]to take[/B] a [C]break[/C] [D]after lunch[/D].',o:['suggested','to take','break','after lunch'],a:1,why:'Lỗi DẠNG ĐỘNG TỪ. Suggest đi với V-ing (suggested taking), không đi với to V.'},
+{q:'The new manager is [A]very[/A] reliable and [B]always[/B] [C]give[/C] [D]clear instructions[/D].',o:['very','always','give','clear instructions'],a:2,why:'Lỗi HÒA HỢP CHỦ VỊ. Chủ ngữ the new manager là ngôi thứ ba số ít, hiện tại đơn nên dùng gives.'},
+{q:'We [A]are looking forward[/A] [B]to meet[/B] you [C]at the[/C] [D]conference[/D].',o:['are looking forward','to meet','at the','conference'],a:1,why:'Lỗi CẤU TRÚC. Look forward to có to là giới từ nên theo sau là V-ing: to meeting.'},
+{q:'He [A]has been[/A] [B]hit[/B] the books [C]since[/C] [D]early morning[/D].',o:['has been','hit','since','early morning'],a:1,why:'Lỗi THÌ. Present perfect continuous cần V-ing: has been hitting the books. Hit the books là thành ngữ, nghĩa là học chăm chỉ.'},
+{q:'The [A]significant[/A] of this discovery [B]is[/B] [C]hard[/C] to [D]overestimate[/D].',o:['significant','is','hard','overestimate'],a:0,why:'Lỗi TỪ LOẠI. Sau mạo từ the cần danh từ: significance. Significant là tính từ.'}]},
+{title:'Tìm lỗi sai: điều kiện, đảo ngữ, quan hệ',kind:'err',w:['reluctant'],text:'Choose the underlined part (A, B, C or D) that needs correcting.',qs:[
+{q:'If I [A]had known[/A] about the problem, I [B]will[/B] [C]have[/C] [D]helped[/D] you.',o:['had known','will','have','helped'],a:1,why:'Lỗi ĐIỀU KIỆN LOẠI 3. If + quá khứ hoàn thành thì mệnh đề chính là would have + V3, không dùng will.'},
+{q:'[A]Hardly[/A] [B]she had[/B] arrived [C]when[/C] the phone [D]rang[/D].',o:['Hardly','she had','when','rang'],a:1,why:'Lỗi ĐẢO NGỮ. Hardly đứng đầu câu phải đảo trợ động từ lên trước: Hardly had she arrived when...'},
+{q:'He is [A]interested[/A] [B]in[/B] [C]learn[/C] [D]foreign languages[/D].',o:['interested','in','learn','foreign languages'],a:2,why:'Lỗi DẠNG ĐỘNG TỪ. Sau giới từ in dùng V-ing: interested in learning.'},
+{q:'The number of students [A]who[/A] [B]needs[/B] extra help [C]is[/C] [D]increasing[/D].',o:['who','needs','is','increasing'],a:1,why:'Lỗi HÒA HỢP trong mệnh đề quan hệ. Who thay cho students (số nhiều) nên động từ là need. Is vẫn đúng vì chủ ngữ chính là the number.'},
+{q:'She was [A]reluctant[/A] [B]of speaking[/B] [C]in[/C] [D]public[/D].',o:['reluctant','of speaking','in','public'],a:1,why:'Lỗi CẤU TRÚC. Reluctant đi với to V: reluctant to speak in public.'}]},
+{title:'Trắc nghiệm: collocation',kind:'nuance',w:['take a break','heavy rain','strong coffee','break a promise','save time'],text:'Choose the word that best fits the context of each sentence.',qs:[
+{q:'We need to ____ a break; we have been working for five hours.',o:['do','make','take','pass'],a:2,why:'Take a break là collocation cố định. Do và make không đi với break, pass dùng với time hoặc exam.'},
+{q:'There was ____ rain last night, so many streets were flooded.',o:['strong','heavy','big','hard'],a:1,why:'Heavy rain là collocation chuẩn. Strong dùng cho wind, big không đi với rain, hard thường làm trạng từ (rain hard).'},
+{q:'I prefer ____ coffee in the morning because I need to wake up.',o:['strong','hard','heavy','powerful'],a:0,why:'Strong coffee/tea chỉ độ đậm. Heavy hay hard không dùng cho đồ uống, powerful dùng cho máy móc hoặc người.'},
+{q:'He promised to help, but he ____ his promise.',o:['broke','cracked','destroyed','tore'],a:0,why:'Break a promise = thất hứa. Các từ còn lại chỉ phá hỏng vật thể.'},
+{q:'Using an app can ____ you a lot of time when planning trips.',o:['win','save','keep','gain'],a:1,why:'Save time = tiết kiệm thời gian. Win dùng cho giải thưởng, keep là giữ lại, gain là đạt thêm cái gì đó.'}]},
+{title:'Trắc nghiệm: cụm động từ',kind:'nuance',w:['turn down','put off','carry on','come across','look after'],text:'Choose the word that best fits the context of each sentence.',qs:[
+{q:'She decided to ____ the job offer because the salary was too low.',o:['turn down','turn off','put off','give up'],a:0,why:'Turn down = từ chối lời đề nghị. Turn off là tắt, put off là trì hoãn, give up là bỏ hẳn điều đang làm.'},
+{q:'Do not ____ your homework until the last minute.',o:['put off','put on','put up','put out'],a:0,why:'Put off = trì hoãn. Put on là mặc, put up là dựng lên, put out là dập tắt.'},
+{q:'After the break, they ____ with the meeting.',o:['carried on','went off','came across','set up'],a:0,why:'Carry on with = tiếp tục. Go off là nổ hoặc ôi thiu, come across là tình cờ gặp, set up là thành lập.'},
+{q:'I ____ an old photograph while cleaning the attic.',o:['came across','got along','looked after','figured out'],a:0,why:'Come across = tình cờ tìm thấy. Get along là hòa thuận, look after là chăm sóc, figure out là tìm ra lời giải.'},
+{q:'She ____ her little brother while their parents were at work.',o:['looked after','looked for','looked up','looked into'],a:0,why:'Look after = chăm sóc. Look for là tìm kiếm, look up là tra cứu, look into là điều tra.'}]}];BANK.forEach(x=>x.bk=1);
+function bk(k){const lw=new Set(Object.keys(S.prog).map(x=>x.split('::')[1])),sc=x=>(x.w||[]).filter(w=>lw.has(w)).length;S.bd=S.bd||[];
+ const A=BANK.filter(x=>x.kind==k).concat(k=='cloze'?S.pass.map(x=>({...x,bk:1})):[]);let L=A.filter(x=>!S.bd.includes(x.title));
+ if(!L.length){S.bd=S.bd.filter(t=>!A.some(x=>x.title==t));L=A}
+ const m=Math.max(...L.map(sc)),P=k=='cloze'?L:L.filter(x=>sc(x)==m),p=P[Math.floor(Math.random()*P.length)];S.bd.push(p.title);save();go('pread',{p})}
+const nb=()=>V.p&&V.p.gk?`<button class="ghost" onclick="go('home');setTimeout(()=>gx('${V.p.gk}'),60)">Tạo bài mới</button>`:V.p&&V.p.bk?`<button class="ghost" onclick="bk('${V.p.kind}')">Bài khác</button>`:'<button class="ghost" onclick="go(\'pimp\',{})">Tạo bài khác</button>';
+const colp=c=>(c.co||'').split(';').map(x=>x.trim()).filter(x=>x&&x.toLowerCase().includes(c.w.toLowerCase()));
+const blank=(s,w)=>{const i=s.toLowerCase().indexOf(w.toLowerCase());return i<0?s:s.slice(0,i)+'____'+s.slice(i+w.length)};
+const colv=c=>`<div class="fc" style="min-height:170px;cursor:default"><div class="big">${esc(blank(cq,c.w))}</div><div class="mu">Chọn từ còn thiếu</div></div><div style="margin-top:12px">${opts.map((o,i)=>`<button class="opt ${picked!=null?(o==c.w?'ok':i==picked?'bad':''):''}" onclick="pick(${i})">${esc(o)}</button>`).join('')}</div>`+(picked!=null?`<p>${esc(cq)}</p>`+det(c)+nxb:'');
+const find=w=>{for(const id of [...BI,...Object.keys(S.decks)]){const i=cards(id).findIndex(c=>c.w.toLowerCase()==w.toLowerCase());if(i>=0)return{id,i}}return null};
+function stt(k){const p=S.prog[k];return !p?'Mới':p.due<=now()?'Cần ôn':p.iv>=7&&p.n>=3?'Thành thạo':'Đang học'}
+function sp(w){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
+function wdV(){const c=cards(V.id)[V.i],k=key(V.id,c),p=S.prog[k];c.k=k;
+ const chip=(w,t)=>{const f=find(w);return `<span class="chip${f?'':' off'}"${f?` onclick="go('wd',{id:'${f.id}',i:${f.i}})"`:''}>${esc(w)}${t?' <i>'+esc(t)+'</i>':''}</span>`};
+ const sec=(t,h)=>h?`<h3>${t}</h3>${h}`:'';
+ const L=s=>(s||'').split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+ const rv=[];for(const id of [...BI,...Object.keys(S.decks)])cards(id).forEach(x=>{if(x.w!=c.w&&wfp(x).some(y=>y.f.toLowerCase()==c.w.toLowerCase()))rv.push(chip(x.w,x.pos))});
+ return `<a class="back" onclick="go('deck',{id:'${V.id}'})">‹ Quay lại</a><div class="fc" style="cursor:default;min-height:0;padding:24px"><div class="big">${esc(c.w)}</div><div>${meta(c)}</div><button class="spk" onclick="sp(cards(V.id)[V.i].w)">🔊</button><div class="pill">${stt(k)}</div></div>`+
+ sec('Định nghĩa',c.df?`<p>${esc(c.df)}</p>`:'')+sec('Nghĩa',`<p><b>${esc(c.m)}</b>${c.rg?' <span class="pill">'+esc(c.rg)+'</span>':''}</p>`)+sec('Ví dụ',c.e?`<p class="ex">${esc(c.e)}</p>`:'')+
+ sec('Cách dùng',c.nt?`<div class="nt">${esc(c.nt)}</div>`:'')+sec('Lỗi hay gặp',c.cm?`<div class="nt">${esc(c.cm)}</div>`:'')+
+ sec('Họ từ',wfp(c).map(x=>chip(x.f,x.p)).join('')+rv.join(''))+sec('Collocations',(c.co||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>`<span class="chip col">${esc(x)}</span>`).join(''))+
+ sec('Đồng nghĩa',L(c.sy).map(w=>chip(w)).join(''))+sec('Trái nghĩa',L(c.an).map(w=>chip(w)).join(''))+
+ sec('Lịch ôn',p?`<p class="mu">${stt(k)}, khoảng cách ${p.iv} ngày, đến hạn ${new Date(p.due).toLocaleDateString('vi-VN')}</p>`:'<p class="mu">Chưa học từ này.</p>')+
+ (!c.df&&!c.co&&!c.sy?'<p class="mu" style="font-size:13px">Từ này chưa có định nghĩa, collocation hay từ đồng nghĩa. Nhập lại bằng prompt AI mới để có đủ thông tin.</p>':'')}
+function libR(){const q=V.q.toLowerCase(),r=[];for(const id of [...BI,...Object.keys(S.decks)])cards(id).forEach((c,i)=>{if((!q||(c.w+' '+c.m+' '+(c.df||'')).toLowerCase().includes(q))&&(!V.lv||c.lv==V.lv)&&(!V.ps||c.pos==V.ps))r.push([id,i,c])});
+ return `<p class="mu" style="font-size:14px">${r.length} từ</p>`+r.slice(0,60).map(([id,i,c])=>`<div class="item" onclick="go('wd',{id:'${id}',i:${i}})"><div><b>${esc(c.w)}</b>${lvp(c)}<small>${esc(c.m)}</small></div><span class="mu">›</span></div>`).join('')}
+function libV(){return `<a class="back" onclick="go('home')">‹ Quay lại</a><h2>Thư viện từ</h2><input id="lq" placeholder="Tìm từ, nghĩa hoặc định nghĩa" oninput="V.q=this.value;$('lr').innerHTML=libR()"><div class="g3" style="grid-template-columns:1fr 1fr"><select onchange="V.lv=this.value;$('lr').innerHTML=libR()"><option value="">Mọi CEFR</option>${['A1','A2','B1','B2','C1','C2'].map(x=>`<option>${x}</option>`).join('')}</select><select onchange="V.ps=this.value;$('lr').innerHTML=libR()"><option value="">Mọi loại từ</option>${['n','v','adj','adv','phr'].map(x=>`<option>${x}</option>`).join('')}</select></div><div id="lr">${libR()}</div>`}
+function review(id,nm,rows){const have=new Set(id=='new'?[]:cards(id).map(c=>c.w.toLowerCase())),ok=[],dup=[];for(const r of rows){const k=r.w.toLowerCase();if(have.has(k))dup.push(r);else{have.add(k);ok.push(r)}}go('rv',{id,nm,ok,dup,to:id=='new'?undefined:id})}
+function rvV(){const bk=V.id=='new'?"go('imp',{})":"go('deck',{id:'"+V.id+"'})";
+ return `<a class="back" onclick="${bk}">‹ Quay lại</a><h2>Kiểm tra lại từ vựng</h2><p class="mu">${V.ok.length} từ sẽ được thêm vào “${esc(V.id=='new'?V.nm:name(V.id))}”. Đã tự động loại ${V.dup.length} từ trùng lặp.</p>`+
+ V.ok.map((r,i)=>`<div class="w rvr"><div><b>${esc(r.w)}</b> <span class="mu">${esc(r.m)}</span>${r.e?`<small>${esc(r.e)}</small>`:''}</div><a onclick="rvx(${i})">✕</a></div>`).join('')+
+ (V.dup.length?`<details style="margin:10px 0"><summary class="mu">Từ trùng đã bỏ (${V.dup.length})</summary>${V.dup.map(r=>`<div class="w"><div class="mu">${esc(r.w)}</div></div>`).join('')}</details>`:'')+
+ `<button class="btn" onclick="rvok()"${V.ok.length?'':' disabled'}>Xác nhận thêm ${V.ok.length} từ</button>`}
+function rvx(i){const e=document.querySelectorAll('.rvr')[i];if(e)e.classList.add('out');setTimeout(()=>{V.ok.splice(i,1);render()},280)}
+function rvok(){const ok=V.ok;if(!ok.length)return;let id=V.id;if(id=='new'){id='u'+now().toString(36);S.decks[id]={name:V.nm,cards:[]}}tgt(id).push(...ok);save();go('deck',{id,hl:ok.map(r=>r.w.toLowerCase())})}
+function learned(){const r=[],s=new Set();for(const id of [...BI,...Object.keys(S.decks)])for(const c of cards(id)){const w=c.w.toLowerCase();if(S.prog[key(id,c)]&&!s.has(w)){s.add(w);r.push(c)}}return r}
+async function gx(k){if(window.GB)return;const L=learned(),st=$('gs');
+ 
+ window.GB=1;if(st)st.textContent='Claude đang tạo bài từ các từ bạn đã học, chờ khoảng 20 đến 60 giây...';document.querySelectorAll('.gxb').forEach(b=>b.disabled=true);
+ try{const sp=await AIP;if(!sp)throw{code:'na'};
+  const W=shuf(L).slice(0,k=='mcq'?50:40).map(c=>c.w+(c.m?' ('+c.m+')':''));
+  const QF=' Mỗi phần tử trong qs có dạng {"q":"...","o":["...","...","...","..."],"a":0,"why":"..."} với a là chỉ số (từ 0) của đáp án đúng; why viết bằng tiếng Việt, nói rõ vì sao đáp án đúng và vì sao từng đáp án còn lại sai.';
+  const call=async p=>{const r=await sp(p+QF+'\n\nChỉ trả về JSON hợp lệ, không dùng markdown, không thêm lời dẫn.',{cache:false});if(r.truncated)throw{code:'long'};const t=r.text;return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))};
+  const hd=w=>w.length?'Từ vựng đã học: '+w.join('; ')+'.\n':'Hãy tự chọn các collocation, idiom và từ vựng B2 đến C2 phổ biến để kiểm tra.\n';
+  let P,title,kind,text;
+  if(k=='mcq'){const h=Math.ceil(W.length/2),a=W.slice(0,h),b=W.slice(h);
+   const f=(w,n)=>call(hd(w)+'Tạo '+n+' câu trắc nghiệm tiếng Anh trình độ B2 đến C2. Mỗi câu là một ngữ cảnh hoàn chỉnh gồm 1 đến 2 câu, có đủ manh mối để chỉ một đáp án đúng, với một chỗ trống ____. Mỗi câu kiểm tra một collocation, idiom hoặc từ trong danh sách (đáp án đúng đúng dạng ngữ pháp). Ba đáp án nhiễu là từ hoặc cụm gần nghĩa nhưng sai collocation, sắc thái hoặc ngữ cảnh. Mỗi mục dùng tối đa một lần. Trả về {"qs":[...]}.');
+   const R=await Promise.all([f(a,Math.min(13,a.length)||13),f(b,Math.min(12,b.length)||12)]);P={qs:R[0].qs.concat(R[1].qs)};title='Trắc nghiệm từ đã học';kind='nuance';text='Choose the best option to complete each sentence.'}
+  else if(k=='read'){P=await call(hd(W)+'Viết một bài đọc tiếng Anh dài 300 đến 400 từ, trình độ B2 đến C2, văn phong báo chí hoặc học thuật, chủ đề tự chọn. Dùng tự nhiên ít nhất 10 mục trong danh sách. Sau bài đọc tạo 7 câu hỏi trắc nghiệm 4 lựa chọn gồm: ý chính, chi tiết, từ vựng trong ngữ cảnh, suy luận, thái độ tác giả, tham chiếu đại từ. Trả về {"title":"...","text":"bài đọc, các đoạn cách nhau bằng ký tự xuống dòng","qs":[...]}.');title=P.title||'Reading từ đã học';kind='read';text=P.text}
+  else if(k=='wf'){P=await call(hd(W)+'Tạo 10 câu word formation trình độ B2 đến C2. Mỗi câu là ngữ cảnh hoàn chỉnh (1 đến 2 câu) có một chỗ trống ____ và từ gốc viết HOA trong ngoặc ở cuối câu, ví dụ (EFFECT). Bốn đáp án là các dạng từ khác nhau của cùng từ gốc (danh từ, tính từ, trạng từ, dạng phủ định hoặc số nhiều), chỉ một dạng đúng ngữ pháp và ngữ nghĩa. Ưu tiên từ gốc lấy từ danh sách. why giải thích vị trí ngữ pháp, tiền tố, hậu tố. Trả về {"qs":[...]}.');title='Word form từ đã học';kind='nuance';text='Use the word in brackets to form a word that fits each gap.'}
+  else{P=await call(hd(W)+'Tạo 10 câu tìm lỗi sai tiếng Anh trình độ B2 đến C2, mỗi câu có đúng một lỗi thuộc: thì, hòa hợp chủ vị, mạo từ và giới từ, dạng từ, từ vựng và collocation (dùng sai một mục trong danh sách), cấu trúc câu. Không dùng lỗi chính tả. Mỗi câu đánh dấu 4 phần bằng [A]...[/A], [B]...[/B], [C]...[/C], [D]...[/D], phần còn lại của câu để ngoài dấu. q là câu có đánh dấu, o là nội dung 4 phần theo thứ tự A đến D, a là chỉ số phần sai. Trả về {"qs":[...]}.');title='Tìm lỗi sai từ đã học';kind='err';text='Choose the underlined part (A, B, C or D) that needs correcting.'}
+  const qs=(P.qs||[]).filter(q=>q&&q.q&&Array.isArray(q.o)&&q.o.length==4&&typeof q.a=='number');if(qs.length<5||!text)throw{code:'bad'};
+  window.GB=0;go('pread',{p:{title,kind,text,qs,gk:k}});return}
+ catch(e){if(e&&e.code=='na'){window.GB=0;document.querySelectorAll('.gxb').forEach(b=>b.disabled=false);bk({mcq:'nuance',read:'read',wf:'nuance',err:'err'}[k]);tig('ok',0,'AI is offline in this window, so I pulled a ready-made set for you.');return}const s2=$('gs');if(s2)s2.textContent=e&&e.code=='not_granted'?'Bạn đã từ chối quyền. Hãy cho phép để tạo bài.':e&&e.code=='rate_limited'?'Đang bị giới hạn, hãy thử lại sau ít phút.':e&&e.code=='long'?'Bài bị cắt vì quá dài, hãy thử lại.':(e&&e.code=='na'?'AI chưa được cấp cho cửa sổ này. Hãy mở app toàn màn hình (bấm vào thẻ app, không dùng khung xem trước trong chat), bấm Kiểm tra quyền AI ở trang chủ và chọn Cho phép.':'Không tạo được bài ('+(e&&(e.code||e.message)||'lỗi')+'). Hãy thử lại.')}
+ window.GB=0;document.querySelectorAll('.gxb').forEach(b=>b.disabled=false)}
+function confetti(){const c=document.createElement('div');c.className='cf';const cl=['#2b4eff','#e23fb0','#ff8a1f','#0fa67d','#ffd23f','#8e5bff'];
+ for(let i=0;i<46;i++){const s=document.createElement('i');s.style.cssText='left:'+Math.random()*100+'%;background:'+cl[i%6]+';animation-delay:'+Math.random()*.4+'s;animation-duration:'+(1.6+Math.random()*1.2)+'s;--x:'+(Math.random()*160-80)+'px;--r:'+(Math.random()*720-360)+'deg';c.appendChild(s)}
+ document.body.appendChild(c);setTimeout(()=>c.remove(),3300)}
+document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('.btn,.ghost,.opt,.r,.item,.seg button');if(!t)return;const b=t.getBoundingClientRect(),d=Math.max(b.width,b.height)*1.3,s=document.createElement('span');s.className='rp';s.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-b.left-d/2)+'px;top:'+(e.clientY-b.top-d/2)+'px';t.appendChild(s);setTimeout(()=>s.remove(),700)});
+const PR=['Đúng rồi, “{w}” mà! Hổ phải gầm khen mới được!','Quá đỉnh! Chữ “{w}” bạn nuốt gọn như miếng thịt!','Gừ gừ… đúng luôn, hổ nể rồi đó.','Chuẩn không cần chỉnh! Tiếp tục nào!','Xịn thế! Hổ cho bạn một cái vỗ chân.','Đúng! Mấy từ như “{w}” không thoát được bạn đâu.'];
+const TS=['Ơ kìa, “{w}” mà cũng sai à? Hổ gầm cười đây này.','Sai rồi nha! Hổ ngủ gật còn nhớ “{w}” hơn bạn.','Hừm… “{w}” mới gặp hôm qua mà? Hổ nhìn mà thương.','Ôi trời, hổ che mắt luôn. Thử lại nào!','Sai! Nhưng không sao, hổ vẫn đứng đây chờ bạn sửa.','Hehe sai rồi. “{w}” trả thù bạn đó!'];
+const TSVG='<svg viewBox="0 0 100 100" width="68" height="68"><circle cx="21" cy="25" r="12" fill="#f59e0b"/><circle cx="79" cy="25" r="12" fill="#f59e0b"/><circle cx="21" cy="25" r="6" fill="#fde68a"/><circle cx="79" cy="25" r="6" fill="#fde68a"/><circle cx="50" cy="55" r="38" fill="#fb923c"/><path d="M50 19v13M38 21l3 11M62 21l-3 11M13 52h12M14 65l11-4M87 52H75M86 65l-11-4" stroke="#7c2d12" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="50" cy="69" rx="20" ry="15" fill="#fff7ed"/><g class="eyes"><ellipse cx="36" cy="50" rx="5" ry="6.5" fill="#1c1917"/><ellipse cx="64" cy="50" rx="5" ry="6.5" fill="#1c1917"/><circle cx="37.6" cy="48" r="1.8" fill="#fff"/><circle cx="65.6" cy="48" r="1.8" fill="#fff"/></g><path d="M44 60h12l-6 7z" fill="#be185d"/><path class="m mi" d="M42 75q8 4 16 0" stroke="#7c2d12" stroke-width="2.5" fill="none" stroke-linecap="round"/><path class="m mh" d="M40 72q10 15 20 0z" fill="#7f1d1d"/><path class="m ms" d="M42 75q10 3 17-5" stroke="#7c2d12" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
+PR.splice(0,PR.length,'Yooo, “{w}”, nailed it! Big brain energy right there.','Damn, okay! You actually got “{w}”. Not bad, rookie.','Hell yeah! That was clean. I almost respect you.','Boom. Correct. Jay is lowkey proud of you, don’t tell anyone.','Sheesh, “{w}” never stood a chance. Absolute beast.','Okay okay, who gave you the cheat codes? Respect.');
+TS.splice(0,TS.length,'Bruh. “{w}”? Seriously? My dumbass cousin knows that one.','Wrong, genius. “{w}” just slapped you in the face, damn.','Holy crap, that was painful to watch. Try again, champ.','Nah, you’re cooked. “{w}” is out here laughing at your ass.','Wow. Just wow. Even my sleeping ass remembers “{w}” better than you.','LMAO nope. Get your shit together and run it back.');
+const FG=['Forgot “{w}”? Bruh, you literally just saw it. A goldfish has better memory.','Oh hell no. “{w}” again? Your brain is on airplane mode, dumbass.','Wow. Zero percent. Not even a little bit. I’m embarrassed for you.','You forgot “{w}”? That’s it, I’m calling your mom. Kidding. Maybe.','Nah, that was just sad. Even my grandma’s Wi-Fi remembers more than you.','Damn, “{w}” walked right out of your head and didn’t even say bye.','LMAO. Forgot. Of course you did. Classic you.','Holy shit, that was brutal. Should I call 911 for your vocabulary?','You’re cooked, chief. “{w}” is not even that hard. Embarrassing.','Did you study with your eyes closed? Because wow.','Bro, “{w}” is literally laughing at you right now. Can you hear it?','Total brain fart, you absolute potato.','I’ve seen rocks with better recall. And rocks don’t even go to school.','Forgot it?! Dude, get your head out of your ass and look at the card.','RIP “{w}”. Cause of death: your terrible memory.','That’s a hard L. Take it, frame it, hang it on your wall.','Yikes. Just yikes. Pretend I didn’t see that. Nope, I saw it.','Seriously? “{w}”? Go back to kindergarten, my dude.','Your brain just buffered at 1%. Try turning it off and on again.','You blanked on “{w}”? Damn, that’s cold. Even for you.','My sleeping ass remembers more than you do. Wake up!','Skill issue. Big time. “{w}” was free real estate and you missed it.','Bruh moment of the day goes to… you. Congrats, I guess.','I want to roast you more but you’re already toast.','You forgot it? Pathetic. Now do it again and make me eat my words.','Imagine forgetting “{w}”. Couldn’t be me. Oh wait, it’s you.'];
+const HD=['Hard, huh? “{w}” got you sweating like a pig in a sauna.','Ehh, barely. You know it but you’re struggling like crap.','Hard? It’s “{w}”, not rocket science. Okay, maybe a little rocket science.','Mmm, wobbly. Your brain is running on 2% battery.','Almost there. Almost. Tiny baby brain steps, champ.','You’re one more review away from getting it. Don’t choke, damn.','“Hard” is just lazy for “I didn’t study enough”, my dude.','So you kinda know it. Kinda. Sorta. Maybe. Yikes.','You hesitated like it was a math test. Chill, it’s just “{w}”.','That’s a half-assed answer but I’ll take it. Barely.','Meh. “{w}” gave you a hard time? Wimp.','Okay, you scraped by. Don’t get cocky, rookie.','Sweaty hands? Good. Pain is how the brain learns, genius.','Hard, huh? Don’t cry, it’ll be back tomorrow to kick your ass again.','Struggling already? We’re only getting started, dude.','You look like you’re solving a Rubik’s cube blindfolded. Cute.','So-so. I’ve seen better. I’ve seen worse. Mostly better.','Hard? Yeah, because you slacked. I’m not mad, just disappointed.'];
+const OKS=['Easy, huh? “{w}” didn’t stand a chance. Nice one.','Damn, look at you remembering stuff like a legit human.','Okay okay, that was smooth as hell.','Clean. No hesitation. I’m lowkey impressed.','Boom! Another one in the bag. Keep it rolling.','Alright, genius, I see you. “{w}” is yours now.','That’s what I’m talking about! Don’t get a big head though.','You’re cooking now. Do not burn the kitchen down.','Respect. “{w}” has been officially owned.','Nice! Even my grumpy ass has to say good job.','Look at that brain go brrr. Beautiful.','Right on! You’re on a roll, stay locked in.','Not bad at all. I might actually start liking you.','Crisp. Smooth. Chef’s kiss. Keep going.','You earned that one. Big boy points for you.','W. Straight up a W. Keep stacking them.','Okay, that was legit good. Proud of you, damn.','Easy mode unlocked. Now don’t get lazy on me.'];
+const EZ=['HOLY SHIT, that was effortless! “{w}” didn’t even get a chance to breathe!','Bro is COOKING! Absolute genius! Somebody call the news!','Easy mode? You’re playing 4D chess with vocab, damn!','Hell yeah!! That’s a W the size of Texas!','You’re a damn legend. Put some respect on that name.','Absolutely cracked. “{w}” never stood a chance. Insane.','Bro woke up and chose violence. Against vocabulary. Love it.','Mic drop. Walk away. We’re done here, champ.','Big brain time! Somebody get this kid a trophy!','Insane! That was cleaner than my grandma’s kitchen!','Are you even human? That was too smooth. I’m shook.','Boom! Unstoppable! I’d high-five you if I had real hands!','Pro gamer move. Nothing but net, baby!','You’re on fire! Somebody call the firefighters, damn!','GOATED. There’s no other word. Straight up goated.','Okay, show-off, calm down. Fine, keep going, I love it.','That’s some main character energy right there. Respect.','Sheesh!! “{w}” just got deleted from existence.','No cap, that was perfect. I’m lowkey crying. Nice work.','Ten out of ten, no notes. You absolute beast.','You make this look so damn easy. Teach me your ways.','Legendary. Frame this moment. Never forget it.'];
+PR.push('Nailed it, “{w}” was no match.','Correct! Dude, you’re on a streak.','Smooth. Real smooth.','Boom, right on the money.','Look at you go, big dog.','Damn, you actually know your stuff.','Bingo! That’s the one.','Clean answer. I felt that.','You’re making this look way too easy.','Yup. Exactly. Gold star for you.','Sweet! “{w}” is in your pocket now.','That’s it, keep that energy.');
+TS.push('Nope. “{w}” says hi from the other side.','Wrong! Do you even read?','Ouch. That one hurt me, and I’m not even the one who got it wrong.','Bruh, did you guess with your eyes closed?','Wrong again, champ. Collect your L at the front desk.','Wow, not even close. Impressive, in a bad way.','Swing and a miss, buddy.','Seriously? Come on, that was free.','That answer belongs in a museum of wrong answers.','Hell nah, that’s not it.','“{w}” is crying right now. Thanks a lot.','Pro tip: read the question next time, genius.','Not even a good guess. Damn.','You got it wrong but at least you’re confident. Sad.');
+let tbT;
+function tig(kind,w,txt,ov){const el=$('tig');if(!el)return;const L=ov||(kind=='ok'?PR:TS);let i=Math.floor(Math.random()*L.length);if(i==window.TI&&L.length>1)i=(i+1)%L.length;window.TI=i;const t=txt||L[i].split('{w}').join(w||'từ này');
+ const AR=kind=='ok'?['f-h g-clap','f-h g-bump','f-h g-thumb','f-h g-flip']:['f-w g-none','f-s g-none','f-s g-mid','f-s g-kick','f-s g-punch'],cl=AR[Math.floor(Math.random()*AR.length)];el.className=(kind=='ok'?'t-happy ':'t-smug ')+cl+(RUN?' run':'');if(cl.indexOf('g-flip')>0)jayFlip();$('tgb').textContent=t;jsay(t);$('tgb').classList.add('on');clearTimeout(tbT);tbT=setTimeout(()=>{$('tgb').classList.remove('on');el.className='t-idle'},4000)}
+function tgOpen(){jvFill();const p=$('tgc');p.classList.toggle('on');$('tgb').classList.remove('on');if(p.classList.contains('on')){tgR();setTimeout(()=>$('tgi').focus(),450)}}
+function tgR(){const m=$('tgm');S.chat=S.chat||[];m.innerHTML=(S.chat.length?S.chat:[{r:'t',t:'Yo, I’m Jay. Ask me about words, collocations or grammar, or make me quiz you. Fair warning: screw up and I will roast you.'}]).map(x=>'<div class="cm '+x.r+'">'+esc(x.t).split('\n').join('<br>')+'</div>').join('');m.scrollTop=m.scrollHeight}
+async function tgS(){const i=$('tgi'),t=i.value.trim();if(!t||window.TB)return;i.value='';S.chat=S.chat||[];S.chat.push({r:'u',t});tgR();window.TB=1;
+ const m=$('tgm'),d=document.createElement('div');d.className='cm t typ';d.textContent='Jay is typing...';m.appendChild(d);m.scrollTop=m.scrollHeight;let out;
+ try{const sp=await AIP;if(!sp)throw{code:'na'};
+  const L=learned().slice(0,30).map(c=>c.w).join(', '),H=S.chat.slice(-10).map(x=>(x.r=='u'?'Người học: ':'Hổ: ')+x.t).join('\n');
+  const r=await sp('You are Jay, a sarcastic American teenager and part-time English tutor. Always reply in casual English with teen slang (bruh, lowkey, no cap, damn). Swear casually and roast the learner when they make a mistake or ask something obvious (words like damn, hell, crap, ass, dumbass, shit are fine), and hype them up when they get things right. Never use slurs and never insult race, gender, religion, disability, appearance or family; roast only their mistakes. If the learner seems upset or asks you to stop, drop the act and be kind. Even while roasting, give accurate, clear explanations of vocabulary, collocations and grammar. Keep replies under 90 words. Words the learner studied recently: '+(L||'chưa có')+'.\n\nHội thoại:\n'+H+'\nHổ:',{cache:false});
+  out=r.text.trim()}catch(e){out=e&&e.code=='not_granted'?'You need to allow AI access before Jay can talk to you.':(e&&e.code=='na'?'My brain is offline in this window, bruh. Open the app in a browser at claude.ai and I will talk your ear off.':'Jay is busy. Try again in a minute.')}
+ window.TB=0;S.chat.push({r:'t',t:out});jsay(out);S.chat=S.chat.slice(-30);save();tgR()}
+const tgE=document.createElement('div');tgE.id='tig';tgE.className='t-idle';
+tgE.innerHTML='<div id="tgb"></div><div id="tgv" onclick="tgOpen()">'+TSVG+'</div><div id="tgc"><div class="tgh"><b>Jay</b><span><a onclick="jvT()" id="jvb">🔊</a><select id="jvs" onchange="jvS(this.value)"></select><select id="jvt" onchange="jvY(this.value)"><option value="chill">Chill</option><option value="swag">Swagger</option><option value="hype">Hype</option></select><a onclick="tgOpen()">✕</a></span></div><div id="tgm"></div><div class="tgf"><input id="tgi" placeholder="Ask Jay anything..." onkeydown="if(event.key==\'Enter\')tgS()"><button class="btn" onclick="tgS()">Gửi</button></div></div>';
+const KID='<svg viewBox="0 0 120 140" width="96" height="112"><defs><radialGradient id="kS" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#f3cba5"/><stop offset="1" stop-color="#c58d62"/></radialGradient><linearGradient id="kH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#2447c9"/></linearGradient><linearGradient id="kC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a4f"/><stop offset="1" stop-color="#c81e1e"/></linearGradient></defs><ellipse cx="60" cy="136" rx="30" ry="4.5" fill="#000" opacity=".2"/><g class="lg l1"><rect x="42" y="118" width="14" height="14" rx="5" fill="#1f2937"/><ellipse cx="46" cy="132" rx="10" ry="5" fill="#f8fafc"/></g><g class="lg l2"><rect x="64" y="118" width="14" height="14" rx="5" fill="#1f2937"/><ellipse cx="74" cy="132" rx="10" ry="5" fill="#f8fafc"/></g><path d="M34 100q0-16 26-16t26 16v22q0 6-8 6H42q-8 0-8-6z" fill="url(#kH)"/><rect x="48" y="108" width="24" height="12" rx="5" fill="#1d3aa8" opacity=".35"/><g id="hd"><ellipse cx="28" cy="54" rx="4" ry="8" fill="#3b2a20"/><ellipse cx="92" cy="54" rx="4" ry="8" fill="#3b2a20"/><circle cx="60" cy="56" r="33" fill="url(#kS)"/><path d="M27 48q3-27 33-27t33 27q-33-8-66 0z" fill="url(#kC)"/><circle cx="60" cy="22" r="2.6" fill="#7f1313"/><path d="M58 64q2 3 4 0" stroke="#b97a54" stroke-width="2" fill="none" stroke-linecap="round"/><g class="f e-n"><ellipse cx="47" cy="58" rx="5.5" ry="6.5" fill="#fff"/><ellipse cx="73" cy="58" rx="5.5" ry="6.5" fill="#fff"/><circle cx="48" cy="59" r="3" fill="#1b1b1b"/><circle cx="74" cy="59" r="3" fill="#1b1b1b"/></g><g class="f e-h"><path d="M41 59q6-8 12 0M67 59q6-8 12 0" stroke="#1b1b1b" stroke-width="3" fill="none" stroke-linecap="round"/></g><g class="f e-w"><ellipse cx="47" cy="58" rx="5.5" ry="6.5" fill="#fff"/><circle cx="47" cy="58" r="3" fill="#1b1b1b"/><path d="M67 59q6-6 12 0" stroke="#1b1b1b" stroke-width="3" fill="none" stroke-linecap="round"/></g><g class="f e-s"><ellipse cx="47" cy="58" rx="5.5" ry="6.5" fill="#fff"/><ellipse cx="73" cy="58" rx="5.5" ry="6.5" fill="#fff"/><circle class="pp" cx="47" cy="61" r="3" fill="#1b1b1b"/><circle class="pp" cx="73" cy="61" r="3" fill="#1b1b1b"/><path d="M41 58a6 7 0 0 1 12 0zM67 58a6 7 0 0 1 12 0z" fill="#d6a077"/><path d="M41 58h12M67 58h12" stroke="#1b1b1b" stroke-width="1.5"/></g><path class="f b-n" d="M41 49h12M67 49h12" stroke="#3b2a20" stroke-width="3" stroke-linecap="round"/><path class="f b-r" d="M41 53l12-2M67 45q6-4 12-1" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/><path class="f m-n" d="M52 76q8 4 16 0" stroke="#7a3b2e" stroke-width="2.6" fill="none" stroke-linecap="round"/><g class="f m-h"><path d="M48 72q12 16 24 0z" fill="#7f1d1d"/><path d="M50 73h20q-2 3-10 3t-10-3z" fill="#fff"/></g><g class="f m-t"><path d="M48 71q12 6 24 0q-1 10-12 10t-12-10z" fill="#7f1d1d"/><g class="tg"><path d="M55 77h10v7q-5 6-10 0z" fill="#ef6a86"/><path d="M60 78v5" stroke="#c94467" stroke-width="1.2"/></g></g><path class="f m-s" d="M52 77q8 1 16-5" stroke="#7a3b2e" stroke-width="2.6" fill="none" stroke-linecap="round"/></g><g id="al"><rect x="31" y="96" width="10" height="30" rx="5" fill="url(#kH)"/><g transform="translate(36,127)"><circle class="hd-i" r="6.5" fill="url(#kS)"/><ellipse class="hd-o" rx="5" ry="8" fill="url(#kS)"/><g class="hd-f"><circle r="7" fill="url(#kS)"/><path d="M-4 1v3M0 1v3M4 1v3" stroke="#a9704a" stroke-width="1.2"/></g></g></g><g id="ar"><rect x="79" y="96" width="10" height="30" rx="5" fill="url(#kH)"/><g transform="translate(84,127)"><circle class="hd-i" r="6.5" fill="url(#kS)"/><ellipse class="hd-o" rx="5" ry="8" fill="url(#kS)"/><g class="hd-f"><circle r="7" fill="url(#kS)"/><path d="M-4 1v3M0 1v3M4 1v3" stroke="#a9704a" stroke-width="1.2"/></g><g class="hd-t"><circle r="7" fill="url(#kS)"/><ellipse cx="9" cy="0" rx="6" ry="3.4" fill="url(#kS)"/></g><g class="hd-m"><circle r="6.5" fill="url(#kS)"/><rect x="-2.4" y="2" width="4.8" height="17" rx="2.4" fill="url(#kS)"/></g></g></g><g id="imp"><path d="M60 105l3 8 8-3-5 7 8 3-9 1 2 8-7-6-7 6 2-8-9-1 8-3-5-7 8 3z" fill="#fde047" stroke="#f59e0b"/></g></svg>';
+document.body.appendChild(tgE);$('tgv').innerHTML=KID;
+let RUN=0;
+function jayRun(){const t=$('tig'),el=$('tgv');if(RUN||document.hidden||!t||!t.classList.contains('t-idle')||$('tgc').classList.contains('on')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;RUN=1;
+ const W=innerWidth-96-28,H=innerHeight-112-48,P=2*W+2*H,d=P/300*1000;t.classList.add('run');
+ const an=el.animate([{transform:'translate(0,0)'},{transform:'translate('+(-W)+'px,0)',offset:W/P},{transform:'translate('+(-W)+'px,'+(-H)+'px)',offset:(W+H)/P},{transform:'translate(0,'+(-H)+'px)',offset:(2*W+H)/P},{transform:'translate(0,0)'}],{duration:d,easing:'linear'});
+ an.onfinish=an.oncancel=()=>{t.classList.remove('run');RUN=0}}
+setInterval(()=>{if(Math.random()<.5)jayRun()},28000);setTimeout(jayRun,6000);
+function jvList(){return (window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^en[-_]US/i.test(v.lang))}
+function jvFill(){const s=$('jvs');if(!s)return;s.innerHTML=jvList().map(v=>'<option value="'+esc(v.name)+'"'+(v.name==S.vname?' selected':'')+'>'+esc(v.name)+'</option>').join('');$('jvb').textContent=S.vo===false?'🔇':'🔊';if($('jvt'))$('jvt').value=S.vst||'swag'}
+function jvS(n){S.vname=n;save();jsay('Yo, this is my new voice.')}
+function jvT(){S.vo=S.vo===false;save();jvFill();if(S.vo!==false)jsay('Voice is on.')}
+function jsay(t){if(S.vo===false||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).slice(0,220)),L=jvList(),v=L.find(x=>x.name==S.vname)||L[0];u.lang='en-US';if(v)u.voice=v;const PV={chill:[1,1],swag:[.5,.85],hype:[1.3,1.25]}[S.vst||'swag'];u.pitch=PV[0];u.rate=PV[1];speechSynthesis.speak(u)}catch(e){}}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=jvFill;
+function jvY(v){S.vst=v;save();jsay('Yo, you know I got swagger.')}
+function jayFlip(){const el=$('tgv');if(RUN||!el.animate)return;el.animate([{transform:'translateY(0) rotate(0) scale(1,1)',offset:0},{transform:'translateY(6px) rotate(0) scale(1.08,.9)',offset:.12},{transform:'translateY(-120px) rotate(200deg) scale(1,1)',offset:.5,easing:'ease-out'},{transform:'translateY(0) rotate(360deg) scale(1,1)',offset:.9},{transform:'translateY(4px) rotate(360deg) scale(1.1,.88)',offset:.95},{transform:'translateY(0) rotate(360deg) scale(1)'}],{duration:1000,easing:'cubic-bezier(.3,0,.4,1)'})}
+function jayRun(){const t=$('tig'),el=$('tgv');if(RUN||document.hidden||!t||!t.classList.contains('t-idle')||$('tgc').classList.contains('on')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;RUN=1;
+ const w=innerWidth,h=innerHeight,cx=w-62,cy=h-70,P=[[cx,cy,0],[62,cy,0],[56,cy-24,450],[56,96,450],[62,76,540],[cx,76,540],[w-56,96,990],[w-56,cy-24,990],[cx,cy,1080]],T=[0];let tot=0;
+ for(let i=1;i<P.length;i++){tot+=Math.max(Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])/330*1000,Math.abs(P[i][2]-P[i-1][2])*2.2);T.push(tot)}
+ t.classList.add('run');const an=el.animate(P.map((p,i)=>({transform:'translate('+(p[0]-cx)+'px,'+(p[1]-cy)+'px) rotate('+p[2]+'deg)',offset:T[i]/tot})),{duration:tot,easing:'linear'});
+ an.onfinish=an.oncancel=()=>{t.classList.remove('run');RUN=0}}
+function jayAct(){const t=$('tig');if(RUN||document.hidden||!t||!t.classList.contains('t-idle')||$('tgc').classList.contains('on')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const a=['g-punch','g-kick','flip'][Math.floor(Math.random()*3)];if(a=='flip'){jayFlip();return}t.className='t-idle f-s '+a;setTimeout(()=>{if(t.className.indexOf(a)>0)t.className='t-idle'},2100)}
+setInterval(()=>{if(Math.random()<.5)jayAct()},17000);
+async function aiCheck(){const s=$('gs');if(s)s.textContent='Đang kiểm tra AI... nếu thấy hộp thoại xin quyền, hãy bấm Cho phép.';let sp=null;try{sp=await AIP}catch(e){}
+ if(!sp){const WL=learned().map(c=>c.w).join(', ');try{navigator.clipboard.writeText('Từ tôi đã học: '+WL)}catch(e){}if(s)s.textContent='AI không chạy được trong cửa sổ này (chẩn đoán: claude='+typeof window.claude+', lỗi='+(AIE||'không')+', framed='+(window.top!==window)+', host='+location.host+', '+(window.AIMS||'?')+'ms). Hãy cập nhật ứng dụng Claude hoặc mở link bằng trình duyệt claude.ai đã đăng nhập. Tạm thời: mình đã chép danh sách từ bạn đã học, hãy dán vào chat Claude để nhờ tạo bài, rồi dán JSON vào “Tạo bài bằng AI hoặc nhập file JSON”.';return}
+ try{await sp('Reply with the single word OK.',{cache:false,modelTier:'quick'});if(s)s.textContent='AI đã sẵn sàng. Bạn có thể tạo bài và thêm từ bằng AI.'}catch(e){if(s)s.textContent=e&&e.code=='not_granted'?'Bạn đã từ chối quyền. Tải lại trang, bấm Kiểm tra quyền AI và chọn Cho phép.':'Không gọi được AI ('+(e&&(e.code||e.message)||'lỗi')+').'}}
+function bakV(){const nu=Object.keys(S.decks).length,w=Object.values(S.decks).reduce((a,d)=>a+d.cards.length,0)+Object.values(S.ext||{}).reduce((a,x)=>a+x.length,0),p=Object.keys(S.prog).length;
+ return `<a class="back" onclick="go('home')">‹ Quay lại</a><h2>Sao lưu và khôi phục</h2><p class="mu">Dữ liệu của bạn (từ đã thêm, bộ riêng, tiến độ ôn) chỉ nằm trong trình duyệt này. Hiện có ${nu} bộ riêng, ${w} từ bạn đã thêm, ${p} từ có tiến độ.</p><button class="btn" onclick="bakX(0)">Sao chép dữ liệu từ vựng (gọn)</button><button class="ghost" onclick="bakX(1)">Sao chép đầy đủ (kèm ảnh, bài, chat)</button><textarea id="bk" rows="8" placeholder="Dữ liệu sao lưu hiện ở đây"></textarea><button class="ghost" onclick="bakR()">Khôi phục từ ô trên (ghi đè dữ liệu hiện tại)</button><p id="ms" class="mu"></p>`}
+function bakX(f){const d=JSON.stringify(f?S:{...S,img:{},pass:[],chat:[]}),t=$('bk');t.value=d;t.select();try{navigator.clipboard.writeText(d).then(()=>m('Đã sao chép '+Math.round(d.length/1024)+' KB. Dán vào ghi chú để lưu.'),()=>m('Hãy giữ và sao chép phần đã chọn.'))}catch(e){m('Hãy giữ và sao chép phần đã chọn.')}}
+function bakR(){try{const J=JSON.parse($('bk').value);if(!J||typeof J!='object'||!J.prog)throw 0;if(!window.BC){window.BC=1;m('Bấm lần nữa để xác nhận ghi đè.');return}window.BC=0;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,J);S.decks=S.decks||{};S.prog=S.prog||{};S.img=S.img||{};S.pass=S.pass||[];save();go('home')}catch(e){m('Dữ liệu không hợp lệ.')}}
+let AIE='';const AIT0=performance.now();
+const AIP=(async()=>{try{const f=window.claude&&window.claude.use?await window.claude.use('sample'):null;window.AIMS=Math.round(performance.now()-AIT0);return f}catch(e){AIE=String(e&&(e.code||e.message)||e);return null}})();
+function exv(q,j){const u=V.a[j],ok=u==q.a;
+ return '<p class="'+(ok?'okt':'badt')+'" style="font-size:14px">'+(ok?'Đúng':u==null?'Bạn chưa chọn':'Sai, bạn chọn: '+esc(q.o[u]))+'. Đáp án: <b>'+esc(q.o[q.a])+'</b></p>'+(q.why?'<p class="mu" style="font-size:14px">'+esc(q.why)+'</p>':'')+(V.ex&&V.ex[j]?'<div class="nt">'+esc(V.ex[j]).split('\n').join('<br>')+'</div>':V.exe?'<button class="ghost" onclick="explain()">Chữa chi tiết lại</button>':'<p class="mu" style="font-size:14px">Đang phân tích chi tiết...</p>')}
+function submitP(){V.sub=1;if(!V.p){S.done=S.done||[];const t=S.pass[V.i].title;if(!S.done.includes(t))S.done.push(t);save()}render();window.scrollTo(0,0);const pp=V.p||S.pass[V.i];const sc=pp.qs.filter((q,j)=>V.a[j]==q.a).length,n=pp.qs.length;tig(sc/n<.5?'bad':'ok',0,sc/n>=.8?'You got '+sc+'/'+n+'! Hell yeah, I’m shook. Don’t get cocky.':sc/n<.5?'Only '+sc+'/'+n+'? Damn, that was trash. Go study, dumbass, then come back.':'You got '+sc+'/'+n+'. Mid. Straight up mid. I know you can do better.');if(pp.qs.every((q,j)=>V.a[j]==q.a))setTimeout(confetti,450);if(!pp.qs.every(q=>q.why))explain()}
+function rnd(){const d=S.done||[];let c=S.pass.map((p,i)=>i).filter(i=>!d.includes(S.pass[i].title));if(!c.length){S.done=[];c=S.pass.map((p,i)=>i)}go('pread',{i:c[Math.floor(Math.random()*c.length)]})}
+async function explain(){const ctx=V,p=ctx.p||S.pass[ctx.i];ctx.ex=ctx.ex||[];ctx.exe=false;render();
+ try{const sp=await AIP;if(!sp)throw 0;
+  for(let s=0;s<p.qs.length;s+=5){if(V!==ctx)return;
+   const L=p.qs.slice(s,s+5).map((q,k)=>'Câu '+(s+k+1)+': '+(p.kind=='cloze'?(sent(p.text,q.q.replace(/[^0-9]/g,''))||q.q):q.q)+'\nLựa chọn: '+q.o.map((o,x)=>'ABCD'[x]+'. '+o).join(' | ')+'\nĐáp án đúng: '+'ABCD'[q.a]+'. Người học chọn: '+(ctx.a[s+k]==null?'không chọn':'ABCD'[ctx.a[s+k]])).join('\n\n');
+   const r=await sp('Bạn là giáo viên tiếng Anh luyện thi chuyên Anh và HSG. Đây là một bài tập loại “'+p.kind+'”.\n\nĐoạn văn hoặc yêu cầu:\n'+p.text+'\n\nCác câu cần chữa:\n'+L+'\n\nVới mỗi câu, giải thích bản chất bằng tiếng Việt: (1) vì sao đáp án đúng là đúng (nghĩa, collocation, ngữ pháp, manh mối trong ngữ cảnh); (2) vì sao từng lựa chọn còn lại sai (khác nghĩa, khác sắc thái, sai collocation hay sai ngữ pháp); (3) nếu người học chọn sai, chỉ rõ vì sao lựa chọn của họ không hợp và mẹo nhận biết lần sau. Mỗi câu không quá 120 từ. Chỉ trả về một mảng JSON các chuỗi, đúng thứ tự câu, không dùng markdown.',{cache:false});
+   const t=r.text,a=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));a.forEach((x,k)=>{ctx.ex[s+k]=String(x)});if(V===ctx)render()}}
+ catch(e){}
+ if(V===ctx){ctx.exe=true;render()}}
+function sent(t,n){const m=new RegExp('[(]'+n+'[)] *_+').exec(t);if(!m)return null;const b=/[.!?]["”’']? /g;let s=0,e=t.length,x;while((x=b.exec(t))){const p=x.index+x[0].length;if(p<=m.index)s=p;else{e=x.index+x[0].trimEnd().length;break}}return t.slice(s,e)}
+function qh(p,q,j){if(p.kind=='nuance'){const c=V.sub?q.o[q.a]:q.o[V.a[j]];return esc(q.q).replace(/_{2,}/,()=>'<b class="bl'+(V.sub?' ok':'')+'">'+(c?esc(c):'______')+'</b>')}if(p.kind=='err')return ['A','B','C','D'].reduce((h,L)=>h.split('['+L+']').join('<u><sup>'+L+'</sup> ').split('[/'+L+']').join('</u>'),esc(q.q));
+ const n=q.q.replace(/[^0-9]/g,''),s=p.kind=='cloze'&&n&&sent(p.text,n);if(!s)return esc(q.q);
+ const ch=V.sub?q.o[q.a]:q.o[V.a[j]];
+ return esc(s).replace(new RegExp('[(]'+n+'[)] *_+'),()=>'<b class="bl'+(V.sub?' ok':'')+'">'+(ch?esc(ch):'('+n+') ______')+'</b>')}
+function preadV(){const p=V.p||S.pass[V.i];V.a=V.a||[];const sc=V.sub?p.qs.filter((q,j)=>V.a[j]==q.a).length:0;
+ return `<a class="back" onclick="go('home')">‹ Quay lại</a><h2>${esc(p.title)}</h2>${V.sub?`<div class="nt"><b>Điểm: ${sc}/${p.qs.length}</b>${sc==p.qs.length?' Hoàn hảo!':''}</div>`:''}<div class="fc" style="display:block;text-align:left;cursor:default;min-height:0">${p.text.split('\n').map(x=>`<p>${esc(x)}</p>`).join('')}</div>`+
+ p.qs.map((q,j)=>`<h3>Câu ${j+1}</h3><p class="qt">${qh(p,q,j)}</p>`+q.o.map((o,k)=>`<button class="opt ${V.sub?(k==q.a?'ok':k==V.a[j]?'bad':''):V.a[j]==k?'sel':''}" onclick="selQ(${j},${k})">${p.kind=='err'?'ABCD'[k]+'. ':''}${esc(o)}</button>`).join('')+(V.sub?exv(q,j):'')).join('')+
+ (V.sub?(V.p?'':`<button class="btn m1" onclick="rnd()">Random bài khác</button>`):`<button class="btn" onclick="submitP()">Nộp bài</button>`)+`${V.p?nb():`<button class="ghost bad" onclick="delP()">${V.cd?'Bấm lần nữa để xóa bài':'Xóa bài này'}</button>`}`}
+function impV(){const ud=[...BI,...Object.keys(S.decks)].map(id=>`<option value="${id}"${V.to==id?' selected':''}>${esc(name(id))}</option>`).join('');
+ return `<a class="back" onclick="go('home')">‹ Quay lại</a><h2>Thêm từ vựng</h2>
+ <h3>Bước 1: chọn bộ để thêm từ (bộ có sẵn, bộ của bạn hoặc tạo mới)</h3><select id="tg"><option value="new">Tạo bộ mới</option>${ud}</select><input id="nm" placeholder="Tên bộ mới, ví dụ: IELTS du lịch">
+ <h3>Bước 2: nhờ AI tạo danh sách (tuỳ chọn)</h3>
+ <div class="g3"><input id="tp" placeholder="Chủ đề" oninput="pm()"><select id="lv" onchange="pm()"><option>A2</option><option selected>B1</option><option>B2</option><option>C1</option></select><input id="ct" type="number" value="20" min="5" max="100" oninput="pm()"></div>
+ <textarea id="pr" readonly rows="10"></textarea><button class="ghost" onclick="cp()">Sao chép prompt</button>
+ <button class="btn" id="gb" onclick="gen('v')">Để Claude tạo luôn và nhập vào bộ</button><h3>Bước 3: dán kết quả hoặc chọn file Excel</h3>
+ <textarea id="tx" rows="7" placeholder="từ | nghĩa | ví dụ | IPA | CEFR | loại từ | họ từ | emoji | ghi chú | định nghĩa | đồng nghĩa | trái nghĩa | collocations | register | lỗi hay gặp&#10;mỗi mục một dòng"></textarea>
+ <input type="file" id="fl" accept=".xlsx,.xls,.csv,.json" onchange="xl(this)">
+ <p class="mu" style="font-size:13px">File Excel: cột A từ, B nghĩa, C ví dụ, D IPA, E CEFR, F loại từ, G họ từ, H emoji, I ghi chú, J định nghĩa, K đồng nghĩa, L trái nghĩa, M collocations, N register, O lỗi hay gặp. Chỉ cần cột A và B.</p>
+ <button class="btn" onclick="imp()">Nhập vào bộ</button><p id="ms" class="mu"></p>`}
+const m=t=>{const e=$('ms');if(e)e.textContent=t};
+function pm(){const t=($('tp').value.trim()||'[chủ đề]');$('pr').value=`Hãy tạo khoảng ${$('ct').value||20} từ gốc tiếng Anh về chủ đề “${t}”, trình độ ${$('lv').value} (chưa tính các từ phái sinh).
+
+Quy tắc:
+1. Mỗi dòng là một mục, gồm 15 cột ngăn cách bằng dấu |, đúng thứ tự: từ | nghĩa tiếng Việt | câu ví dụ tiếng Anh | IPA | CEFR | loại từ | họ từ | emoji | ghi chú cách dùng | định nghĩa tiếng Anh | đồng nghĩa | trái nghĩa | collocations | register | lỗi hay gặp
+2. IPA theo giọng Anh-Mỹ, đặt trong dấu /…/.
+3. CEFR chỉ là một trong A1, A2, B1, B2, C1, C2.
+4. Loại từ viết tắt: n, v, adj, adv, prep, conj, phr. Emoji là đúng một emoji minh hoạ nghĩa của từ (từ trừu tượng thì chọn emoji gợi ý gần nhất).
+5. Họ từ liệt kê các dạng từ cùng gốc kèm loại từ, ngăn cách bằng dấu ;, ví dụ: beneficial (adj); beneficiary (n); benefit (v).
+6. Mỗi từ cùng gốc trong họ từ phải có một dòng riêng, đủ 15 cột, không gộp vào dòng của từ gốc.
+7. Cột ghi chú cách dùng viết bằng tiếng Việt, 2 đến 3 câu: từ này dùng trong hoàn cảnh nào (trang trọng hay thân mật, văn nói hay văn viết, sắc thái tích cực hay tiêu cực), hay đi với từ nào, và khác gì với 1 đến 2 từ gần nghĩa (khi nào nên dùng từ kia thay vì từ này).\n8. Định nghĩa tiếng Anh: một câu ngắn, dễ hiểu. Đồng nghĩa và trái nghĩa ngăn cách bằng dấu phẩy, chỉ chọn từ thật sự dùng được thay thế. Collocations: 4 đến 6 cụm ngăn cách bằng dấu ; gồm nhiều kiểu (verb + noun, adjective + noun, verb + preposition...). Register là một trong: formal, neutral, informal, academic, literary. Lỗi hay gặp: một lỗi người Việt thường mắc với từ này.\n9. Không đánh số, không tiêu đề, không giải thích ngoài các dòng, không dùng dấu | trong nội dung. Chỉ trả về các dòng.
+
+Ví dụ một dòng:
+benefit | lợi ích | Exercise has many health benefits. | /ˈbenɪfɪt/ | B1 | n | beneficial (adj); beneficiary (n) | 🎁 | Dùng cho điều tốt mà ai đó nhận được, hơi trang trọng. Khác “advantage”: advantage là lợi thế so với người khác, còn benefit là điều có ích mang lại cho bản thân. | a good result or advantage you get from something | advantage, gain | drawback, disadvantage | reap the benefits; derive benefit from; mutual benefit; public benefit | neutral | Hay viết sai “benefit of” thay vì “benefit from”.`}
+function cp(){const t=$('pr');t.select();try{navigator.clipboard.writeText(t.value).then(()=>m('Đã sao chép. Dán vào ChatGPT, Claude hoặc Gemini, rồi dán kết quả vào bước 3.'),()=>m('Hãy giữ và sao chép đoạn văn bản đã chọn.'))}catch(e){m('Hãy giữ và sao chép đoạn văn bản đã chọn.')}}
+function xl(inp){const f=inp.files[0];if(!f)return;
+ if(/\.json$/i.test(f.name)){const r=new FileReader();r.onload=e=>{try{let J=JSON.parse(e.target.result);if(!Array.isArray(J)){const k=Object.keys(J).find(x=>x==$('tg').value)||Object.keys(J)[0];if($('tg').querySelector('option[value="'+k+'"]'))$('tg').value=k;J=J[k]}
+  const ls=J.map(c=>[c.w,c.m,c.e,c.ipa,c.lv,c.pos,c.wf,c.em,c.nt,c.df,c.sy,c.an,c.co,c.rg,c.cm].map(x=>String(x||'').replace(/\|/g,'/').trim()).join(' | '));$('tx').value=ls.join('\n');m('Đã đọc '+ls.length+' mục vào bộ “'+$('tg').selectedOptions[0].textContent+'”. Bấm “Nhập vào bộ” để lưu.')}catch(x){m('Không đọc được file JSON này.')}};r.readAsText(f);return}if(typeof XLSX=='undefined')return m('Không tải được bộ đọc Excel. Hãy dán nội dung vào ô bên trên.');
+ const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
+ const ls=rows.filter(r=>r[0]&&r[1]).map(r=>[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>String(r[i]||'').replace(/\|/g,'/').trim()).join(' | '));$('tx').value=ls.join('\n');m(`Đã đọc ${ls.length} dòng. Bấm “Nhập vào bộ” để lưu.`)}catch(x){m('Không đọc được file này.')}};r.readAsArrayBuffer(f)}
+function imp(){const rows=$('tx').value.split('\n').map(l=>{const s=l.includes('|')?'|':l.includes('\t')?'\t':',';const p=l.split(s);
+ const g=i=>(p[i]||'').trim();return{w:g(0).replace(/^\d+[.)]\s*/,''),m:g(1),e:g(2),ipa:g(3),lv:g(4).toUpperCase(),pos:g(5),wf:g(6),em:g(7),nt:g(8),df:g(9),sy:g(10),an:g(11),co:g(12),rg:g(13),cm:g(14)}}).filter(r=>r.w&&r.m&&!/^(word|từ)$/i.test(r.w));
+ if(!rows.length)return m('Chưa đọc được từ nào. Mỗi dòng cần có dạng: từ | nghĩa | ví dụ');
+ return review($('tg').value,$('nm').value.trim()||'Bộ từ mới',rows);let id=$('tg').value;if(id=='new'){id='u'+now().toString(36);S.decks[id]={name:$('nm').value.trim()||'Bộ từ mới',cards:[]}}
+ const ex=new Set(cards(id).map(c=>c.w.toLowerCase()));
+ tgt(id).push(...rows.filter(r=>!ex.has(r.w.toLowerCase())&&ex.add(r.w.toLowerCase())));save();go('deck',{id})}
+render();
+</script></body></html>
